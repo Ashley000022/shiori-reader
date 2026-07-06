@@ -1,0 +1,1213 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>Shiori — レベル別英語リーダー</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#39518B">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Shiori">
+<style>
+  :root {
+    --paper: #F5F4EF;
+    --surface: #FFFFFF;
+    --ink: #242832;
+    --muted: #6C7280;
+    --line: #E3E1D8;
+    --accent: #39518B;
+    --accent-soft: #E9EDF6;
+    --sheet-shadow: 0 -8px 40px rgba(30, 35, 50, 0.18);
+    --card-shadow: 0 1px 3px rgba(30, 35, 50, 0.06);
+    --a2: #3E7B4F; --a2-bg: #E7F1EA;
+    --b1: #35639C; --b1-bg: #E7EEF7;
+    --b2: #A2701F; --b2-bg: #F6EEDD;
+    --c1: #6F4C8C; --c1-bg: #F0E9F5;
+    --serif: "Iowan Old Style", "Palatino Nova", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Segoe UI", Meiryo, sans-serif;
+  }
+  [data-theme="dark"] {
+    --paper: #16181E;
+    --surface: #1F222B;
+    --ink: #E6E4DD;
+    --muted: #99A0AE;
+    --line: #32363F;
+    --accent: #93A9DC;
+    --accent-soft: #2A3247;
+    --sheet-shadow: 0 -8px 40px rgba(0, 0, 0, 0.5);
+    --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    --a2: #7FBF8F; --a2-bg: #24352A;
+    --b1: #85AADB; --b1-bg: #253143;
+    --b2: #D3A555; --b2-bg: #3A3220;
+    --c1: #B48CD1; --c1-bg: #342A3E;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+  button { font-family: inherit; cursor: pointer; color: inherit; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .hidden { display: none !important; }
+
+  /* ---------- App frame ---------- */
+  .app {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 20px calc(84px + env(safe-area-inset-bottom));
+  }
+  header.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 0 14px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand .mark {
+    font-family: var(--serif);
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .brand .sub { font-size: 11.5px; color: var(--muted); letter-spacing: 0.08em; }
+  .icon-btn {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-btn:hover { background: var(--accent-soft); }
+
+  /* ---------- Tab bar ---------- */
+  nav.tabbar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+    z-index: 20;
+  }
+  .tab-btn {
+    flex: 0 1 160px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 7px 8px 5px;
+    border: none;
+    background: none;
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .tab-btn .glyph { font-size: 18px; line-height: 1.1; }
+  .tab-btn.active { color: var(--accent); background: var(--accent-soft); }
+
+  /* ---------- Level chips ---------- */
+  .level-chips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px 0 18px;
+    scrollbar-width: none;
+  }
+  .level-chips::-webkit-scrollbar { display: none; }
+  .chip {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 5px 15px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  [data-theme="dark"] .chip.active { color: #16181E; }
+
+  /* ---------- Bookshelf ---------- */
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 26px 16px;
+  }
+  @media (min-width: 520px) { .shelf { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); } }
+  .book-slot { border: none; background: none; text-align: left; display: block; }
+  .cover {
+    aspect-ratio: 2 / 3;
+    border-radius: 3px 9px 9px 3px;
+    position: relative;
+    display: flex;
+    box-shadow: 0 8px 20px rgba(22, 27, 42, 0.28), 0 2px 4px rgba(22, 27, 42, 0.2);
+    color: #F7F2E7;
+    overflow: hidden;
+    transition: transform 0.18s;
+  }
+  .book-slot:hover .cover { transform: translateY(-3px); }
+  .cover::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 11px;
+    background: linear-gradient(90deg, rgba(0,0,0,0.38), rgba(255,255,255,0.14) 55%, rgba(0,0,0,0.08));
+  }
+  .cover-inner {
+    flex: 1;
+    margin: 9px 10px 10px 17px;
+    border: 1px solid rgba(247, 242, 231, 0.45);
+    border-radius: 2px 6px 6px 2px;
+    padding: 11px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .cover-kicker {
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    opacity: 0.85;
+    text-transform: uppercase;
+    line-height: 1.4;
+  }
+  .cover-title {
+    font-family: var(--serif);
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.32;
+    margin-top: auto;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .cover-rule { width: 26px; border-top: 1.5px solid rgba(247, 242, 231, 0.75); margin: 8px 0 7px; }
+  .cover-ja { font-size: 9.5px; opacity: 0.9; margin-bottom: auto; }
+  .cover-foot { font-size: 8px; letter-spacing: 0.14em; opacity: 0.7; margin-top: 8px; }
+  .slot-caption { margin-top: 9px; display: flex; flex-direction: column; gap: 5px; }
+  .slot-status { font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+  .slot-status .lvl { font-weight: 700; letter-spacing: 0.04em; }
+  .slot-status .lvl.A2 { color: var(--a2); } .slot-status .lvl.B1 { color: var(--b1); }
+  .slot-status .lvl.B2 { color: var(--b2); } .slot-status .lvl.C1 { color: var(--c1); }
+  .slot-bar { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .slot-bar > div { height: 100%; background: var(--accent); }
+  .level-note {
+    margin: 30px 0 10px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+
+  /* ---------- Detail ---------- */
+  .back-btn {
+    border: none;
+    background: none;
+    color: var(--accent);
+    font-size: 14px;
+    padding: 14px 8px 10px 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .detail-hero { display: flex; gap: 22px; align-items: flex-start; }
+  .detail-hero .cover { width: 128px; flex: none; }
+  .detail-hero .cover-title { font-size: 13.5px; }
+  .detail-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    border-radius: 6px;
+    padding: 2px 8px;
+    align-self: flex-start;
+  }
+  .badge.A2 { color: var(--a2); background: var(--a2-bg); }
+  .badge.B1 { color: var(--b1); background: var(--b1-bg); }
+  .badge.B2 { color: var(--b2); background: var(--b2-bg); }
+  .badge.C1 { color: var(--c1); background: var(--c1-bg); }
+  .detail-info h2 {
+    font-family: var(--serif);
+    font-size: clamp(22px, 5vw, 30px);
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .detail-info .ja-title { color: var(--muted); font-size: 13.5px; }
+  .detail-info .dims { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.9; }
+  .detail-blurb { font-size: 13.5px; line-height: 1.9; margin: 18px 0 4px; }
+  .detail-actions { display: flex; gap: 10px; margin: 16px 0 6px; flex-wrap: wrap; align-items: center; }
+  .primary-btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 12px;
+    padding: 12px 26px;
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+  [data-theme="dark"] .primary-btn { color: #16181E; }
+  .ghost-btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 13.5px;
+  }
+  .toc {
+    margin-top: 22px;
+    border-top: 1px solid var(--line);
+  }
+  .toc h3 { font-size: 12px; letter-spacing: 0.14em; color: var(--muted); padding: 16px 0 6px; }
+  .toc-row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    width: 100%;
+    border: none;
+    background: none;
+    text-align: left;
+    padding: 11px 2px;
+    border-bottom: 1px dotted var(--line);
+    font-size: 14px;
+  }
+  .toc-row .n { font-family: var(--serif); color: var(--muted); font-size: 12px; min-width: 18px; }
+  .toc-row .t { font-family: var(--serif); flex: 1; }
+  .toc-row .w { font-size: 11px; color: var(--muted); }
+  .toc-row:hover .t { color: var(--accent); }
+  .done-link {
+    border: none; background: none;
+    color: var(--muted);
+    font-size: 12.5px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    padding: 4px;
+  }
+
+  /* ---------- Reader (fixed, book mode) ---------- */
+  #view-reader {
+    position: fixed;
+    inset: 0;
+    background: var(--paper);
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+  }
+  .r-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 6px;
+  }
+  .r-back { border: none; background: none; color: var(--accent); font-size: 14px; padding: 6px 10px 6px 4px; flex: none; }
+  .r-title {
+    flex: 1;
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: 0.03em;
+  }
+  .r-menu-btn { border: none; background: none; color: var(--muted); font-size: 17px; padding: 6px 10px; flex: none; }
+  .r-stage {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .r-scroller { position: absolute; inset: 0 24px; max-width: 620px; margin: 0 auto; overflow: hidden; }
+  .r-pages {
+    height: 100%;
+    column-fill: auto;
+    -webkit-column-fill: auto;
+  }
+  .r-pages.animate { transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1); }
+  @media (prefers-reduced-motion: reduce) { .r-pages.animate { transition: none; } }
+  /* scroll mode */
+  #view-reader.scrollmode .r-scroller { overflow-y: auto; }
+  #view-reader.scrollmode .r-pages {
+    columns: auto !important;
+    -webkit-columns: auto !important;
+    height: auto !important;
+    transform: none !important;
+    padding: 6px 0 80px;
+  }
+  .r-bottom {
+    padding: 8px 24px calc(12px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .r-progress { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .r-progress > div { height: 100%; background: var(--accent); width: 0%; }
+  .r-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* chapter typography */
+  .r-pages { font-family: var(--serif); font-size: var(--reader-size, 18px); line-height: 1.86; }
+  .ch-head { margin: 6vh 0 30px; break-inside: avoid; }
+  #view-reader.scrollmode .ch-head { margin-top: 20px; }
+  .ch-num {
+    font-family: var(--sans);
+    font-size: 10.5px;
+    letter-spacing: 0.28em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .ch-title {
+    font-family: var(--serif);
+    font-size: 1.5em;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .ch-ja { font-family: var(--sans); font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .ch-rule { width: 34px; border: none; border-top: 2px solid var(--accent); margin: 16px 0 0; }
+  .r-pages p {
+    margin: 0 0 1.3em;
+    text-align: justify;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+    overflow-wrap: break-word;
+  }
+  .r-pages .dropcap::first-letter {
+    font-size: 2.55em;
+    float: left;
+    line-height: 0.88;
+    padding: 5px 8px 0 0;
+    color: var(--accent);
+  }
+  .fin {
+    text-align: center;
+    color: var(--muted);
+    font-size: 1.1em;
+    margin: 40px 0;
+    letter-spacing: 0.3em;
+  }
+  .gloss {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    border-bottom: 1.5px dashed var(--accent);
+    border-radius: 2px;
+    cursor: pointer;
+  }
+  .gloss.saved { border-bottom-style: solid; border-bottom-color: var(--b2); }
+
+  /* ---------- Sheets ---------- */
+  .backdrop {
+    position: fixed; inset: 0;
+    background: rgba(20, 24, 34, 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 50;
+  }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    margin: 0 auto;
+    max-width: 680px;
+    background: var(--surface);
+    border-radius: 18px 18px 0 0;
+    box-shadow: var(--sheet-shadow);
+    transform: translateY(105%);
+    transition: transform 0.25s cubic-bezier(0.3, 0.9, 0.4, 1);
+    z-index: 60;
+    padding: 16px 22px calc(24px + env(safe-area-inset-bottom));
+    max-height: 74vh;
+    overflow-y: auto;
+  }
+  .sheet.open { transform: translateY(0); }
+  @media (prefers-reduced-motion: reduce) { .sheet, .backdrop { transition: none; } }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 14px; }
+  .sheet-word-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .sheet-word { font-family: var(--serif); font-size: 24px; font-weight: 700; }
+  .pos-chip { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; }
+  .sheet-ja { font-size: 16px; font-weight: 600; margin: 10px 0 2px; }
+  .sheet-section { margin-top: 14px; }
+  .sheet-label { font-size: 10.5px; letter-spacing: 0.12em; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+  .sheet-nuance { font-size: 14px; line-height: 1.85; }
+  .sheet-ex {
+    font-family: var(--serif);
+    font-size: 14.5px;
+    line-height: 1.75;
+    border-left: 3px solid var(--accent-soft);
+    padding-left: 12px;
+  }
+  .sheet-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .save-btn {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 10px;
+    padding: 9px 18px;
+    font-size: 13.5px;
+  }
+  [data-theme="dark"] .save-btn { color: #16181E; }
+  .save-btn.saved-state { background: var(--surface); color: var(--accent); }
+  .close-btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 9px 18px;
+    font-size: 13.5px;
+  }
+
+  /* menu sheet */
+  .m-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .m-row .m-label { font-size: 13.5px; }
+  .m-controls { display: flex; gap: 8px; }
+  .m-btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 9px;
+    padding: 7px 14px;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .m-btn.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .m-toc { margin-top: 6px; }
+  .m-toc h4 { font-size: 11px; letter-spacing: 0.14em; color: var(--muted); padding: 14px 0 4px; }
+
+  /* ---------- Wordbook ---------- */
+  .wb-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 14px; }
+  .wb-head h2 { font-size: 18px; }
+  .wb-toggle {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 12.5px;
+  }
+  .wb-toggle.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .wb-list { display: flex; flex-direction: column; gap: 10px; }
+  .wb-item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .wb-item-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .wb-word { font-family: var(--serif); font-size: 18px; font-weight: 700; }
+  .wb-src { font-size: 11px; color: var(--muted); margin-left: auto; }
+  .wb-meaning { font-size: 13.5px; margin-top: 6px; line-height: 1.75; }
+  .wb-meaning .ja { font-weight: 600; }
+  .wb-meaning .nu { color: var(--muted); display: block; margin-top: 2px; }
+  .wb-hidden-note {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 6px;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 6px 10px;
+    display: inline-block;
+    background: none;
+  }
+  .wb-actions { margin-top: 8px; display: flex; gap: 8px; }
+  .wb-mini {
+    border: none; background: none;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 2px 4px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .empty { text-align: center; color: var(--muted); font-size: 13.5px; padding: 60px 20px; line-height: 2; }
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark">Shiori</span>
+      <span class="sub">レベル別英語リーダー</span>
+    </div>
+    <button class="icon-btn" id="themeBtn" aria-label="テーマ切り替え" title="テーマ切り替え">◐</button>
+  </header>
+
+  <!-- Bookshelf -->
+  <section id="view-shelf">
+    <div class="level-chips" id="levelChips" role="tablist" aria-label="レベルで絞り込み"></div>
+    <div class="shelf" id="shelfGrid"></div>
+    <p class="level-note">
+      <strong>レベルの目安</strong> — A2: 英検3〜準2級・日常語彙 ／ B1: 英検2級・自然な口語 ／
+      B2: 英検準1級・感情と抽象の描写 ／ C1: 英検1級・文学的な文体。
+      本文の点線の語句をタップすると、文脈に合わせた意味とニュアンス解説が開きます。
+    </p>
+  </section>
+
+  <!-- Book detail -->
+  <section id="view-detail" class="hidden">
+    <button class="back-btn" id="detailBack">‹ 本棚へ</button>
+    <div class="detail-hero">
+      <div id="detailCover"></div>
+      <div class="detail-info" id="detailInfo"></div>
+    </div>
+    <p class="detail-blurb" id="detailBlurb"></p>
+    <div class="detail-actions">
+      <button class="primary-btn" id="readBtn">読み始める</button>
+      <button class="ghost-btn hidden" id="restartBtn">最初から</button>
+      <button class="done-link" id="doneLink"></button>
+    </div>
+    <div class="toc">
+      <h3>目 次</h3>
+      <div id="tocList"></div>
+    </div>
+  </section>
+
+  <!-- Wordbook -->
+  <section id="view-wordbook" class="hidden">
+    <div class="wb-head">
+      <h2>単語帳</h2>
+      <button class="wb-toggle" id="flashToggle">意味を隠す</button>
+    </div>
+    <div class="wb-list" id="wbList"></div>
+  </section>
+</div>
+
+<nav class="tabbar">
+  <button class="tab-btn active" data-tab="shelf"><span class="glyph">📚</span>本棚</button>
+  <button class="tab-btn" data-tab="wordbook"><span class="glyph">🔖</span>単語帳 <span id="wbCount"></span></button>
+</nav>
+
+<!-- Reader -->
+<section id="view-reader" class="hidden">
+  <div class="r-top">
+    <button class="r-back" id="rBack">‹ 閉じる</button>
+    <div class="r-title" id="rTitle"></div>
+    <button class="r-menu-btn" id="rMenuBtn" aria-label="表示設定">Aa</button>
+  </div>
+  <div class="r-stage" id="rStage">
+    <div class="r-scroller" id="rScroller">
+      <div class="r-pages" id="rPages" lang="en"></div>
+    </div>
+  </div>
+  <div class="r-bottom">
+    <div class="r-progress"><div id="rBar"></div></div>
+    <div class="r-meta">
+      <span id="rChapter"></span>
+      <span id="rPageNum"></span>
+      <span id="rPercent"></span>
+    </div>
+  </div>
+</section>
+
+<div class="backdrop" id="backdrop"></div>
+
+<!-- Gloss sheet -->
+<div class="sheet" id="glossSheet" role="dialog" aria-modal="true" aria-label="単語の解説">
+  <div class="grab"></div>
+  <div class="sheet-word-row">
+    <span class="sheet-word" id="shWord"></span>
+    <span class="pos-chip" id="shPos"></span>
+  </div>
+  <div class="sheet-ja" id="shJa"></div>
+  <div class="sheet-section">
+    <div class="sheet-label">ニュアンス</div>
+    <div class="sheet-nuance" id="shNuance"></div>
+  </div>
+  <div class="sheet-section">
+    <div class="sheet-label">例文</div>
+    <div class="sheet-ex" id="shEx"></div>
+  </div>
+  <div class="sheet-actions">
+    <button class="save-btn" id="shSave">🔖 単語帳に追加</button>
+    <button class="close-btn" id="shClose">閉じる</button>
+  </div>
+</div>
+
+<!-- Reader menu sheet -->
+<div class="sheet" id="menuSheet" role="dialog" aria-modal="true" aria-label="表示設定">
+  <div class="grab"></div>
+  <div class="m-row">
+    <span class="m-label">文字サイズ</span>
+    <div class="m-controls">
+      <button class="m-btn" id="mFontMinus">A−</button>
+      <button class="m-btn" id="mFontPlus">A＋</button>
+    </div>
+  </div>
+  <div class="m-row">
+    <span class="m-label">テーマ</span>
+    <div class="m-controls">
+      <button class="m-btn" id="mTheme">◐ 切り替え</button>
+    </div>
+  </div>
+  <div class="m-row">
+    <span class="m-label">読み方</span>
+    <div class="m-controls">
+      <button class="m-btn" id="mModePage">ページ</button>
+      <button class="m-btn" id="mModeScroll">スクロール</button>
+    </div>
+  </div>
+  <div class="m-toc">
+    <h4>目 次</h4>
+    <div id="mTocList"></div>
+  </div>
+  <div class="sheet-actions">
+    <button class="close-btn" id="mClose">閉じる</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Works data — chapters: [{title, ja?, text}], g: glossary
+   ============================================================ */
+const BASE_WORKS = [{"id":"a2-umbrella","level":"A2","title":"The Blue Umbrella","titleJa":"青いかさ","blurb":"雨の日、バス停に忘れられた青いかさ。持ち主をさがす小さな物語。","chapters":[{"title":null,"text":"It was [[raining hard]] on Monday morning. Mika waited at the [[bus stop]] near her school. She was early, so she was alone.\n\nThen she [[noticed]] something under the bench. It was a blue umbrella with a small white cat on the handle. She [[picked it up]] and looked around. Nobody was there.\n\n\"Someone will [[miss]] this,\" she thought. She took it to school and gave it to the teacher at the [[lost and found]]. The teacher smiled and said, \"Thank you, Mika. You are very kind.\"\n\nThree days later, it rained again. At the bus stop, Mika saw a small girl. The girl looked [[worried]]. She was getting wet.\n\n\"Are you okay?\" Mika asked.\n\n\"I lost my umbrella on Monday,\" the girl said in a small voice. \"It was blue, with a white cat. It was a birthday present from my grandmother.\"\n\nMika's eyes became big. \"I found it! It's at the school office. It's safe. I can show you [[the way]].\"\n\nThe girl's face changed. She looked so [[relieved]]. \"Really? Thank you! I looked for it everywhere.\"\n\nThey walked to school together under Mika's red umbrella. The girl's name was Hana. She was new in town and didn't have friends yet. She was too [[shy]] to talk to people.\n\nAt the office, Hana held her blue umbrella again and [[hugged]] it like a friend.\n\n[[From then on]], Mika and Hana met at the bus stop every morning. On rainy days, they walked under one umbrella and talked about cats, homework, and their grandmothers. A lost umbrella found a friend for both of them."}],"g":{"raining hard":["表現","雨が激しく降って","rain には hard（激しく）をよく組み合わせます。strongly とは言わないのがポイント。heavily も同じ意味で使えます。","It was raining hard, so we stayed home."],"bus stop":["名詞","バス停","stop は「止まる場所」。bus station は大きなバスターミナルで、街中の小さな停留所は bus stop と言い分けます。","I'll wait for you at the bus stop."],"noticed":["動詞","〜に気づいた","see（見える）と違い、notice は「ふと目に留まる・気づく」という発見の瞬間を表します。","She noticed a small hole in her sock."],"picked it up":["句動詞","それを拾い上げた","pick up は「拾う」の定番句動詞。目的語が代名詞（it）のときは必ず pick it up の語順になり、pick up it とは言えません。","He picked up the coin from the floor."],"miss":["動詞","〜がなくて寂しく思う、困る","「ミスする」ではなく「ないことに気づいて寂しい・困る」という意味。I miss you（会えなくて寂しい）と同じ使い方です。","You will miss your phone if you forget it."],"lost and found":["名詞","遺失物係、落とし物コーナー","「失われた物と見つかった物」が直訳。学校・駅・お店の「お忘れ物窓口」はこの決まった言い方をします。","Check the lost and found at the station."],"worried":["形容詞","心配そうな、不安な","worry（心配する）の形容詞形。人の表情や様子に look worried（心配そうに見える）とよく組み合わせます。","You look worried. What's wrong?"],"the way":["名詞","道順、行き方","show someone the way で「道案内をする」。road（物理的な道路）ではなく「たどるルート」の意味です。","Could you show me the way to the library?"],"relieved":["形容詞","ほっとした、安心した","心配やストレスが取り除かれた（relieve された）瞬間の気持ち。「安心した〜！」という表情にぴったりの語です。","I was relieved to hear the good news."],"shy":["形容詞","内気な、恥ずかしがりの","性格として人見知りなこと。too shy to ～ で「恥ずかしくて〜できない」という頻出パターンになります。","He was too shy to ask a question."],"hugged":["動詞","〜をぎゅっと抱きしめた","人だけでなく、大事な物を抱きしめるときにも使えます。愛情や安心の気持ちがこもった動作です。","The child hugged her teddy bear."],"From then on":["表現","その時からずっと","then（その時）+ on（続けて）で「それ以降は」。物語の転換点の後によく置かれる表現です。","From then on, they were best friends."]}},{"id":"a2-pancakes","level":"A2","title":"Saturday Pancakes","titleJa":"土曜日のパンケーキ","blurb":"母の誕生日にパンケーキ作りに挑戦する少年。キッチンは大変なことに……。","chapters":[{"title":null,"text":"Ken woke up early on Saturday. Today was his mother's birthday, and he had a [[secret plan]]. He wanted to make pancakes for her breakfast. She made them every weekend, so this time, he wanted to [[surprise]] her.\n\nHe found a [[recipe]] on his tablet. \"Easy pancakes. Fifteen minutes.\" It looked simple. He took out eggs, milk, flour, and butter. He [[mixed]] everything in a big bowl. Some flour went on the floor. Some went on his face. The kitchen was becoming a [[mess]], but he didn't stop.\n\nThe first pancake was a problem. He tried to [[flip]] it too early, and it broke into three pieces. The second one [[stuck to the pan]]. The third one was black on one side. It smelled [[burnt]]. Ken looked at the sad, broken pancakes and wanted to [[give up]].\n\nBut then he remembered his mother's words: \"Cooking needs practice, not luck.\" He washed the pan, added more butter, and waited this time. He counted to sixty before he flipped.\n\nThe fourth pancake was round and golden. The fifth was even better. He made a small tower of pancakes and put a strawberry on top.\n\nHis mother [[knocked on the door]] of the kitchen. \"Ken? What smells so good?\"\n\n\"Happy birthday!\" he shouted. \"Breakfast is ready!\"\n\nShe looked at the pancakes, then at the messy kitchen, then at Ken's white face covered in flour. She laughed and hugged him. \"This is the best birthday breakfast ever.\"\n\nThey ate together, and she said the pancakes were [[delicious]]. Ken felt very [[proud]]. Next year, he thought, he would try a birthday cake."}],"g":{"secret plan":["名詞","秘密の計画","secret は名詞の前に置いて「内緒の〜」。keep a secret（秘密を守る）とセットで覚えると便利です。","The children had a secret plan for the party."],"surprise":["動詞","〜を驚かせる（喜ばせる）","日本語の「サプライズ」と同じで、うれしい驚きに使うことが多い動詞。名詞なら a surprise party（サプライズパーティー）。","We wanted to surprise our teacher."],"recipe":["名詞","レシピ、作り方","発音は「レシピ」より「レサピ」に近い /résəpi/。receipt（レシート）と綴りが似ているので注意。","This recipe uses only four ingredients."],"mixed":["動詞","〜を混ぜた","料理の基本動詞。mix A and B、または mix everything together の形でよく使います。","Mix the eggs and milk together."],"mess":["名詞","散らかった状態、ぐちゃぐちゃ","make a mess（散らかす）、What a mess!（ひどい散らかりよう！）は日常会話の超頻出フレーズです。","Clean up this mess before dinner."],"flip":["動詞","〜をひっくり返す","パンケーキを宙に舞わせてひっくり返す、あの動作がまさに flip。ページをめくる、コインを投げるのも flip です。","Flip the pancake when you see bubbles."],"stuck to the pan":["表現","フライパンにくっついた","stick（くっつく）の過去形 stuck。stick to ～ で「〜にくっつく」。シールやガムにも使えます。","The rice stuck to the bottom of the pot."],"burnt":["形容詞","焦げた","burn（燃える・焦がす）の過去分詞が形容詞に。smell burnt で「焦げ臭い」。トーストの焦げもこれです。","I can smell something burnt."],"give up":["句動詞","あきらめる","最重要句動詞のひとつ。Don't give up!（あきらめないで！）は励ましの定番。give it up とも言えます。","Never give up on your dreams."],"knocked on the door":["表現","ドアをノックした","knock は必ず on/at とセットで knock on the door。「ドアをたたく」音の Knock, knock! はジョークの始まりの定番。","Someone knocked on the door at night."],"delicious":["形容詞","とてもおいしい","good より強い「すごくおいしい」。すでに「とても」を含むので very delicious とはあまり言いません。","The soup was absolutely delicious."],"proud":["形容詞","誇らしい、鼻が高い","feel proud（誇らしく感じる）、be proud of ～（〜を誇りに思う）。がんばった後の気持ちにぴったり。","I'm proud of you, Ken."]}},{"id":"b1-nightbus","level":"B1","title":"The Night Bus","titleJa":"終バスの向こう","blurb":"残業帰り、バスで寝過ごした先にあったのは海だった。小さな回り道の話。","chapters":[{"title":null,"text":"Sota finished [[overtime]] at nine and caught the last bus home. He found a seat at the back, leaned his head against the window, and closed his eyes for just a moment.\n\nWhen he opened them, the bus was empty. The driver was looking at him in the mirror. \"Last stop,\" the driver said. Sota had [[fallen asleep]] and [[missed his stop]] — not by one or two stops, but by the whole route. He had [[ended up]] at a small terminal by the coast, forty minutes from his apartment.\n\nHe stepped off the bus and checked his phone. The next bus back was in one hour. He sighed. Then he noticed something: he could hear waves.\n\nSota walked toward the sound. Past a closed café and a row of fishing boats, the road opened onto a dark beach. He stood there and [[stared at]] the sea. The moon made a silver line on the water. The air tasted [[salty]].\n\nHe couldn't remember the last time he had looked at anything for more than a few seconds. At work he stared at screens; on the train he stared at his phone. Now he was staring at the sea, and the sea was doing nothing at all, and somehow it was enough.\n\nHe [[took a deep breath]]. His shoulders, which had been up near his ears all week, slowly came down. He [[realized]] he had been tired for months without noticing it. The tiredness wasn't from one bad day. It had built up quietly, like dust.\n\nHis phone buzzed — a message from his team chat. He read it, then put the phone back in his pocket without replying. It could wait until tomorrow. Almost everything could, [[to be honest]].\n\nWhen the bus back finally came, Sota took a window seat again. But this time he stayed awake, watching the dark towns pass by. He decided something small: [[once in a while]], maybe once a month, he would come back to this beach [[on purpose]]. Not because he missed his stop. Because he chose to.\n\nSometimes you have to get lost to find out what you were missing."}],"g":{"overtime":["名詞","残業","work overtime で「残業する」。do overtime とも言います。unpaid overtime なら「サービス残業」。","She often works overtime at the end of the month."],"fallen asleep":["表現","眠り込んでしまった","fall asleep は「（意図せず）眠りに落ちる」。sleep（眠っている状態）との違いに注意。うたた寝はまさにこれ。","I fell asleep during the movie."],"missed his stop":["表現","降りる駅（停留所）を乗り過ごした","miss は「逃す」。miss the bus（バスに乗り遅れる）と miss my stop（乗り過ごす）はセットで覚えたい対の表現。","I was reading and missed my stop."],"ended up":["句動詞","結局〜になった、行き着いた","予定していなかった結末を表す超頻出表現。end up + 場所／end up -ing（結局〜することになる）の形で使います。","We got lost and ended up in a tiny village."],"stared at":["表現","〜をじっと見つめた","look より長く、意識的に見続けるのが stare。無遠慮な凝視にも、心を奪われて見入る場合にも使えます。","The cat stared at the bird for ten minutes."],"salty":["形容詞","塩辛い、潮の","salt（塩）+ y で形容詞に。sweet→sweety とはならないのに salty はOK、という -y 形容詞の代表格。海辺の空気の描写にも定番です。","The soup is a little too salty for me."],"took a deep breath":["表現","深呼吸をした","breath（名詞・息）と breathe（動詞・呼吸する）の区別に注意。落ち着くための深呼吸はこの決まり文句で。","Take a deep breath before you start your speech."],"realized":["動詞","〜だと気づいた、実感した","目で見て気づく notice と違い、realize は頭の中で「はっと理解する」こと。that 節を続けるのが典型パターン。","I realized that I had left my keys at home."],"to be honest":["表現","正直に言うと","本音を切り出すときのクッション表現。文頭・文末どちらにも置けます。honestly 一語でも同じ働き。","To be honest, I didn't enjoy the party."],"once in a while":["表現","たまに、時々","sometimes よりも頻度が低め・不定期なニュアンス。every once in a while とも言います。","We still meet for coffee once in a while."],"on purpose":["表現","わざと、意図的に","by accident（偶然に）の反対語。悪意の「わざと」にも、今回のような前向きな「自分の意思で」にも使えます。","He didn't break it on purpose — it was an accident."]}},{"id":"b1-garden","level":"B1","title":"The Tomato War","titleJa":"トマト戦争","blurb":"コミュニティ菜園の隣人は、気難しいおじいさん。トマトが二人の距離を変える。","chapters":[{"title":null,"text":"When Aya [[moved in]] last spring, she signed up for a small [[plot]] in the community garden across the street from her new apartment. She had never grown anything except a sad cactus, but she wanted to try.\n\nHer garden neighbor was Mr. Ito, a retired man in his seventies who grew perfect tomatoes. On her first day, he watched her plant her seedlings and shook his head. \"Too close together,\" he said, and walked away without another word.\n\nAya thought he was rude. Mr. Ito thought she was careless. For weeks, they worked side by side in silence. When her leaves turned yellow, she saw him [[glance at]] them and sigh loudly. When his radio played old songs too loudly, she sighed back. Another gardener joked that it was \"the Tomato War.\"\n\nIn July, Aya went away for a week for work. She asked no one to [[water]] her plants — she didn't want to [[owe]] Mr. Ito anything. All week she imagined her plot turning brown and dry.\n\nBut when she came back, her tomato plants were green and taller than before. Small green tomatoes hung from the branches. Someone had even tied the plants to new supports with soft string.\n\nShe found Mr. Ito picking weeds. \"Did you take care of my plot?\" she asked.\n\nHe didn't look up. \"Your plants did nothing wrong,\" he said. \"It's not their fault their owner travels.\"\n\nAya laughed for the first time in that garden. \"Then let me [[make it up to you]]. I can't grow tomatoes, but I can bake.\" The next weekend she brought him banana bread, and he [[admitted]] it was better than his wife's — \"but don't tell her.\"\n\nSlowly, things changed. He taught her how to remove side shoots; she taught him how to use the map app on his phone. They started to [[get along]]. Their plots, once divided by silence, now shared tools, seeds, and gossip about the man who never weeded.\n\nIn September, Aya's first red tomato was ready. It was small and a little strange in shape. She cut it in half to [[share]] with Mr. Ito.\n\n\"Not bad,\" he said, chewing slowly. \"Next year, plant them further apart.\"\n\n\"Next year?\" she smiled. \"You think I'll survive that long in this garden?\"\n\n\"You [[turned out]] better than the cactus,\" he said. It was, from him, a great compliment."}],"g":{"moved in":["句動詞","引っ越してきた","move in（入居する）⇔ move out（退去する）。move to ～ は「〜へ引っ越す」で、行き先の街に使います。","They moved in last spring."],"plot":["名詞","（菜園などの）一区画","物語の「プロット」と同じ単語ですが、ここでは土地の小区画。a vegetable plot で「家庭菜園の一画」。","Each family rents a small plot to grow vegetables."],"glance at":["表現","〜をちらっと見る","stare（じっと見る）の反対で、一瞬だけ視線を向けるのが glance。glance at one's watch（時計をちらり）が典型。","She glanced at her phone during the meeting."],"water":["動詞","〜に水をやる","名詞の「水」がそのまま動詞に。「植物に水をやる」は give water より water the plants が自然です。","Don't forget to water the flowers every morning."],"owe":["動詞","〜に借りがある","お金だけでなく恩義にも使います。I owe you one.（ひとつ借りができたね）は口語の定番フレーズ。","I owe him a favor for helping me move."],"make it up to you":["表現","埋め合わせをする","迷惑や借りをお返しで帳消しにするときの決まり文句。make up（仲直りする・化粧する）とは別の使い方です。","Sorry I missed your birthday — I'll make it up to you."],"admitted":["動詞","（しぶしぶ）認めた","本当は言いたくないことを認めるニュアンスが核心。admit (that) ～／admit -ing の形をとります。","He finally admitted that he was wrong."],"get along":["句動詞","仲良くやる、うまくやっていく","人間関係の頻出表現。get along with ～ で「〜と気が合う」。well を付けて get along well とも。","Do you get along with your coworkers?"],"share":["動詞","〜を分け合う","SNSの「シェア」の元の意味は「分かち合う」。share A with B（AをBと分け合う）の形が基本です。","We shared a pizza and talked for hours."],"turned out":["句動詞","結局〜だとわかった、〜という結果になった","「ふたを開けてみたら〜だった」という結果の表現。turn out to be ～／It turned out that ～ の形で頻出。","The rumor turned out to be false."]}},{"id":"b2-apology","level":"B2","title":"Draft Seventeen","titleJa":"下書き17通目","blurb":"10年前に絶交した親友への謝罪メール。書いては消してを繰り返す一夜。","chapters":[{"title":null,"text":"The email had been sitting in Daiki's drafts folder for three weeks. Subject line: \"Long time.\" Recipient: Kenji Mori — his best friend for fifteen years, and a stranger for the last ten.\n\nHe had been [[putting off]] writing it for a decade, if he was honest. They had [[fallen out]] over something that now seemed almost comically small: a business idea, some borrowed money, and one conversation where both of them said things designed to wound. Daiki couldn't even remember who had raised his voice first. He only remembered the silence afterward, how it stretched from a week into a month into a life.\n\nIt wasn't that he still [[held a grudge]]. The anger had burned off years ago, leaving behind something harder to name — a dull ache that showed up at weddings, at reunions, whenever someone asked, \"Do you still talk to Kenji?\"\n\nThe problem was the writing itself. Every draft [[came across as]] wrong in a different way. Draft five was too formal, like a letter from a bank. Draft nine was too casual, as if ten years could be waved away with a \"Hey, how've you been?\" Draft twelve blamed Kenji in a paragraph that pretended not to. Draft fourteen apologized so much it sounded [[insincere]], a performance of guilt rather than the real thing.\n\nHe had even [[rehearsed]] phone calls in the shower, complete with Kenji's imagined replies. In some versions Kenji was cold. In others he cried. In the worst ones, he simply said, \"Sorry — who is this?\"\n\nTonight, Daiki opened draft seventeen and deleted all of it. He thought about what he would actually want to hear, if their positions were reversed. Not a lawyer's account of who owed what. Not excuses [[dressed up as]] explanations. Just someone [[taking responsibility]] for their half of the wreckage, without demanding forgiveness as the price.\n\nHe typed:\n\n\"Kenji — I've written this email seventeen times. Here's the version without the excuses. I was wrong about the money, and worse, I was cruel about it. I've regretted that conversation for ten years. I'm not asking for anything. I just didn't want another year to pass with you thinking I don't care. If you ever want to get coffee, I'm around. If not, I understand, and I still wish you well.\"\n\nHe read it twice. It was too short, too plain, and it left him completely [[exposed]]. Every instinct told him to soften it, to add a joke, to [[hedge]]. He didn't. Whatever Kenji did with it — reply, delete it, forward it to his wife with an eye-roll — that part was no longer Daiki's to control.\n\nHe [[hit send]] before his courage expired, then sat in the dark kitchen, feeling strangely light.\n\nThe reply came four days later, at 6:40 in the morning. Two lines.\n\n\"Seventeen drafts? You always did [[overthink]] everything. Saturday, 10 a.m., the old place — you're buying.\""}],"g":{"putting off":["句動詞","〜を先延ばしにする","postpone のカジュアル版。put off -ing の形をとり、「気が重くて後回しにする」という心理まで含みます。procrastinate は自分の作業を、put off は予定・行動を遅らせるイメージ。","Stop putting off going to the dentist."],"fallen out":["句動詞","仲違いした、絶交した","fall out with ～ で「〜と喧嘩別れする」。一時の口論より、関係が壊れるレベルの深刻な不和を指します。名詞形 falling-out も頻出。","She fell out with her sister over the inheritance."],"held a grudge":["表現","恨みを抱いていた","grudge は「根に持つ恨み」。hold/bear a grudge against ～ が定番コロケーション。過去の恨みを手放せない状態を指します。","He's not the type to hold a grudge."],"came across as":["句動詞","〜という印象を与えた","自分の意図と関係なく、相手にどう「伝わるか」を表す重要表現。come across as rude（失礼に聞こえる）のように形容詞や名詞を続けます。","I'm afraid my email came across as cold."],"insincere":["形容詞","誠意のない、心のこもらない","sincere（誠実な）に否定の in- が付いた形。言葉と本心が一致していない「うわべだけ」の感じ。謝罪や褒め言葉の評価によく使われます。","His apology felt insincere, like he was reading a script."],"rehearsed":["動詞","（心の中で）練習した、リハーサルした","劇の稽古だけでなく、頭の中で会話を予行演習することにも使います。a rehearsed answer は「用意してきた答え」という含みに。","She rehearsed her resignation speech in the car."],"dressed up as":["表現","〜のふりをさせた、〜に見せかけた","dress up（着飾る・仮装する）の比喩用法。excuses dressed up as explanations は「説明のふりをした言い訳」。中身をよく見せる偽装のニュアンス。","It was an advertisement dressed up as a news article."],"taking responsibility":["表現","責任を取ること、非を認めること","take responsibility for ～ が基本形。blame others（人のせいにする）の対極で、大人の謝罪の核心を表す表現です。","A real leader takes responsibility for the team's failures."],"exposed":["形容詞","無防備な、さらけ出された","物理的に「露出した」から転じて、心理的に弱みをさらして守りがない状態。feel exposed は本音を明かした後の心細さにぴったり。","Sharing the poem left her feeling exposed."],"hedge":["動詞","言葉を濁す、断定を避ける","金融の「ヘッジ」と同源で、「予防線を張る」こと。maybe や perhaps を重ねて逃げ道を作る話し方を指します。","Politicians hedge when asked direct questions."],"hit send":["表現","送信ボタンを押す","hit は「（ボタンを）押す」の口語。hit send / hit save / hit play など、思い切ってボタンを押す場面で多用されます。","I hesitated for a minute, then hit send."],"overthink":["動詞","考えすぎる","over-（過剰に）+ think。悩まなくていいことまで延々と考えてしまうこと。You're overthinking it. は「考えすぎだよ」という定番の声かけ。","Don't overthink the first message — just say hi."]}},{"id":"b2-signal","level":"B2","title":"The Quiet Signal","titleJa":"静かな信号","blurb":"深夜の電波望遠鏡が拾った、規則正しい謎の信号。研究員ユイの一週間。","chapters":[{"title":null,"text":"Yui had the [[graveyard shift]] at the radio observatory, which meant six hours alone with the hum of servers and a mountain of other people's data. Most nights, nothing happened. That was the job: listening to a universe that mostly had nothing to say.\n\nAt 2:13 a.m., something changed. A [[faint]] signal appeared on her screen — a pulse, repeating every 41 seconds, clean and regular as a heartbeat. Natural sources are messy. This was not messy.\n\nHer first thought, which she would never admit in a meeting, was: aliens. Her second thought was her supervisor's favorite phrase: \"Before you get excited, [[rule out]] everything boring.\"\n\nSo she did. For a week, Yui became a detective of the boring. Was it [[interference]] from a phone tower? No — the frequency was wrong. A satellite passing overhead? She checked the orbits of four hundred satellites; none matched. A microwave oven in the staff kitchen? It had famously fooled astronomers in Australia once, so she tested it, heating a cup of instant noodles at 2 a.m. while watching the monitors. The noodles were innocent.\n\nEach test she ran made the signal more [[intriguing]]. Her colleagues began to gather around her desk in the mornings. Someone started a betting pool. The word \"publication\" floated through the office, and Yui allowed herself, briefly, to imagine her name in the journals — the person who found the thing.\n\nIt was the new intern, Marco, who found the truth. He noticed that the signal appeared only when the telescope pointed within a few degrees of the eastern horizon. Below that horizon, twelve kilometers away, was a dairy farm. The farmer had installed a new electric fence in March. Its controller pulsed, [[as it happened]], every 41 seconds.\n\nAn electric fence. For cows.\n\nThe betting pool paid out to nobody, since nobody had bet on cows. Her colleagues drifted back to their own desks, and the office returned to normal. Yui felt the particular emptiness of an [[anticlimax]] — a week of careful work, and the grand mystery turned out to be the most [[mundane]] answer imaginable.\n\n[[In hindsight]], she had known the odds from the start. Real discoveries are rare. Fences and microwaves are everywhere. If you hear hooves, her professor used to say, think horses, not zebras.\n\nAnd yet.\n\nThat week had been the most alive she had felt in years. The universe hadn't spoken, but she had genuinely listened — checked every possibility, doubted every assumption, followed the evidence even when it led to a cow pasture. The method had held. That was worth something, [[nonetheless]].\n\nOn her next graveyard shift, Yui poured her coffee, put on her headphones, and [[tuned in]] to the quiet static of the sky. Somewhere out there, maybe, something was pulsing. The only way to miss it was to stop listening."}],"g":{"graveyard shift":["名詞","深夜勤務、夜勤","直訳は「墓場の勤務時間帯」。深夜0時〜朝までのシフトを指す口語表現で、work the graveyard shift の形で使います。night shift より雰囲気のある言い方。","Nurses on the graveyard shift drink a lot of coffee."],"faint":["形容詞","かすかな、弱い","音・光・信号・匂い・記憶など、感じ取れるギリギリの弱さを表します。a faint hope（かすかな望み）のような抽象的用法も。","She heard a faint knock at the door."],"rule out":["句動詞","〜を除外する、〜の可能性を消す","科学・医療・捜査で必須の表現。「規則で締め出す」イメージで、選択肢や原因を一つずつ消していくプロセスを指します。","The doctor ran tests to rule out anything serious."],"interference":["名詞","電波干渉、妨害","interfere（干渉する）の名詞形。電波・通信の文脈では「ノイズ・混信」、人間関係では「余計な口出し」の意味になります。","The storm caused interference with the radio signal."],"intriguing":["形容詞","興味をそそる、好奇心を刺激する","interesting より知的で「謎めいて面白い」ニュアンス。「もっと知りたくなる」感じを一語で表せる便利な形容詞です。","The book begins with an intriguing question."],"as it happened":["表現","偶然にも、折しも","「たまたま実際そうだった」と、偶然の一致を軽く挟む表現。as it happens（現在形）なら「実は偶然だけど」という前置きに。","As it happened, we were born in the same hospital."],"anticlimax":["名詞","拍子抜け、竜頭蛇尾","climax（最高潮）に anti- が付いた語。盛り上がった期待の後に来るガッカリな結末のこと。What an anticlimax! で「なんだ、拍子抜け！」。","After months of hype, the movie's ending was an anticlimax."],"mundane":["形容詞","ありふれた、平凡な","「日常の・世俗の」が原義。boring と違い退屈さの非難より「特別ではない」という事実を述べる語。mundane tasks（雑務）は頻出コロケーション。","He found beauty in the most mundane objects."],"In hindsight":["表現","今にして思えば、後知恵では","hindsight は「後ろ（hind）からの視界」＝結果を知った後の理解。in hindsight / with hindsight で「振り返ってみると」。反対は foresight（先見）。","In hindsight, selling the house was a mistake."],"nonetheless":["副詞","それにもかかわらず","however よりやや硬く、「それでもなお」と譲歩から立て直す論理の接続語。nevertheless とほぼ同義で、文頭・文末どちらでも使えます。","The plan was risky; they went ahead nonetheless."],"tuned in":["句動詞","（周波数を）合わせた、耳を傾けた","ラジオの選局が原義。比喩的に tune in to ～ で「〜に意識を向ける・敏感になる」。反対の tune out は「聞き流す」。","She's good at tuning in to how others feel."]}},{"id":"c1-cartographer","level":"C1","title":"The Cartographer of Small Things","titleJa":"ささやかなものの地図職人","blurb":"再開発で消えゆく商店街を、一枚の地図に描き残そうとする男の記録。","chapters":[{"title":null,"text":"For thirty-one years, Goro had repaired watches in a shop the size of a parking space, wedged between a florist and a shuttered pachinko parlor in the Yanagi arcade. When the redevelopment notice arrived — cream paper, polite fonts, a demolition date in spring — he did not protest, or circulate petitions, or chain himself to anything. Instead, he bought a large sheet of drafting paper and began to make a map.\n\nNot a surveyor's map. The city already had those, and they were precisely the problem: on the official plans, the arcade appeared as an undifferentiated grey rectangle, [[indistinguishable]] from a warehouse or a car park. What the grey rectangle failed to record was everything. So Goro appointed himself cartographer of the [[negligible]].\n\nHe worked with a [[meticulous]]ness that surprised no one who had seen him coax a 1962 movement back to life. Every shop got its outline, but also its [[idiosyncrasies]]: the tilted step at the tobacconist's where three generations of customers had tripped; the exact spot where the fishmonger's awning dripped in heavy rain, marked with a small blue teardrop; the bench outside the bakery whose left armrest was worn pale by fifty years of the same elbows. He interviewed his neighbors with a notebook, [[soliciting]] their memories as though taking depositions. Where had the arcade cat slept in summer? (The florist's cool tiles.) Which vending machine had once dispensed, briefly and gloriously, hot corn soup?\n\nSome entries required delicacy. The [[proprietor]] of the yakitori stand asked him to omit the fire of 1998, then called him back the same evening to insist it be included — \"otherwise the rebuilding means nothing.\" A widow requested that her late husband's habit of whistling off-key be recorded somewhere near the barbershop, and Goro invented a notation for it: a small spiral, [[annotated]] in his cramped hand, \"Mr. Sano, tunelessly, 1974–2019.\"\n\nHis daughter, visiting from Osaka, found the project [[quixotic]]. \"The city won't archive this,\" she said, watching him ink the location of a missing paving stone. \"It won't change anything. They'll demolish it all the same.\" She was right, and he knew it, and it altered nothing. He had never confused [[documentation]] with rescue. Watches taught you that: you cannot stop time, only [[render]] its passage legible.\n\n\"Maps are always [[elegies]],\" he told her, \"by the time anyone reads them.\"\n\nThe arcade came down in April, efficiently, in nine days. The following autumn, a community hall opened on the site, and in its lobby the neighborhood association hung Goro's map behind glass — four feet of ink, spirals and teardrops and tilted steps, a grey rectangle [[resurrected]] in absurd, loving detail. Children who had never seen the arcade traced the drawings with their fingers and demanded stories. Old customers stood before it in silence, locating themselves.\n\nGoro attended the opening, then went home and began, at his kitchen table, a map of the apartment building where he had lived since 1989. It, too, would go someday. Everything did. That was not a reason to leave the paper blank; it was, as far as he could tell, the only reason anyone had ever drawn anything."}],"g":{"indistinguishable":["形容詞","区別がつかない、見分けられない","distinguish（区別する）+ -able に否定の in-。indistinguishable from ～ で「〜と見分けがつかない」。個性が消し去られた状態の描写に効く語です。","The copy was indistinguishable from the original."],"negligible":["形容詞","取るに足らない、無視できるほどの","neglect（無視する）と同根で、「無視してよいほど小さい」。統計や科学で a negligible difference（誤差程度の差）として頻出。本文では逆説的に「取るに足らないもの」にこそ価値を見出しています。","The cost difference between the two plans is negligible."],"meticulous":["形容詞","細部まで極めて注意深い、几帳面な","careful の最上級的な語。良い意味での完璧主義を表し、meticulous attention to detail は褒め言葉の定番コロケーションです。","She kept meticulous records of every expense."],"idiosyncrasies":["名詞","（その人・物に特有の）癖、特異性","idiosyncrasy は個人や場所だけが持つ独特の癖。quirk より硬い語で、愛着を込めて「らしさ」を語るときにも使えます。","The old house had its idiosyncrasies, like doors that only locked when it rained."],"soliciting":["動詞","〜を求める、懇請する","ask よりフォーマルで、意見・寄付・情報を「積極的に募る」こと。solicit opinions/feedback はビジネス文書の頻出表現。名詞 solicitation。","The committee is soliciting feedback from residents."],"proprietor":["名詞","（店の）主人、経営者","owner のフォーマル版で、特に個人商店の店主を指す味わいのある語。the proprietor of a small hotel のように使います。","The proprietor greeted every customer by name."],"annotated":["動詞","〜に注釈を付けた","annotation（注釈）の動詞形。本や地図に説明書きを書き込むこと。an annotated edition（注釈付き版）。まさにこのアプリがしていることです。","She returned the manuscript, heavily annotated in red ink."],"quixotic":["形容詞","非現実的で理想主義的な、ドン・キホーテ的な","セルバンテスの『ドン・キホーテ（Don Quixote）』から生まれた語。実現不可能とわかっていながら気高い試みを、皮肉と敬意を混ぜて評する語です。発音は /kwɪkˈsɒtɪk/。","It was a quixotic attempt to save the bookstore, and everyone loved him for it."],"documentation":["名詞","記録、文書化","document の名詞形で「記録すること・記録物」。ここでは「記録は救済ではない」という一文の核。ITの「ドキュメント」もこの語です。","Careful documentation preserved what the building itself could not."],"render":["動詞","〜を（ある状態に）する、描き出す","多義的な上級動詞。render + 目的語 + 形容詞で「〜を…の状態にする」（render it legible＝判読可能にする）。絵画やCGの「レンダリング」も「描き出す」の意味から。","The shock rendered him speechless."],"elegies":["名詞","哀歌、挽歌（elegy の複数形）","失われたもの・亡くなった人を悼む詩や歌。文学用語ですが、「消えたものへの追悼」全般の比喩として上質な文章でよく使われます。","His photographs are elegies for a vanishing way of life."],"resurrected":["動詞","〜を蘇らせた、復活させた","resurrection（復活）の動詞形。死者の復活が原義で、廃れたもの・忘れられたものを再び生き返らせる比喩として使われます。","The chef resurrected recipes from his grandmother's notebooks."]}},{"id":"c1-notebooks","level":"C1","title":"An Inventory of Small Hours","titleJa":"ささやかな時間の目録","blurb":"亡き父が遺した40冊のノート。そこに書かれていたのは、意外なものだった。","chapters":[{"title":null,"text":"The notebooks were discovered a month after the funeral, in a cardboard box labeled, with characteristic understatement, \"MISC.\" Forty of them, identical, spiral-bound, arranged in chronological order spanning 1987 to the previous October. Rei's father — a man who had discussed his feelings roughly as often as he had discussed ballet — had apparently kept a diary for thirty-eight years.\n\nRei postponed reading them for another month. She told herself she was busy, which was true and also entirely [[beside the point]]. The real reason was fear of two opposite outcomes: that the notebooks would reveal a stranger, some hidden interior life that made a fiction of her childhood; or, worse, that they would reveal nothing at all.\n\nWhat she found, when she finally sat down with the first volume and a glass of her father's cheap whisky, was a third possibility she had not [[anticipated]]. The notebooks contained no confessions, no secrets, no [[grievances]]. They contained the weather. The price of gasoline. What he had eaten for lunch. \"March 4. Cold again. Cutlet sandwich. The Suzukis' dog has learned to open their gate.\" Thirty-eight years of it: an [[unrelenting]], magnificent record of the [[unremarkable]].\n\nAt first she was disappointed, and then ashamed of her disappointment, and then — somewhere around 1994 — she began to read differently. The entries were not empty; they were [[compressed]]. \"June 12. Rain. R. lost her first tooth. Udon.\" Her whole childhood was in there, rendered in [[telegraphic]] bursts, and she found she could decompress them: she remembered that rainy June day, the tooth wrapped in tissue, her father solemnly pretending to negotiate with the tooth fairy about exchange rates. He had recorded none of the emotion. He had recorded udon. But he had, on that day and every day, [[deemed]] her tooth worth the same ink as the weather — and the weather, she came to see, was his way of saying the world is still here, and I am still in it, and both facts continue to interest me.\n\nThe final volume [[trailed off]] in October. The last entry, written in a hand gone unsteady, read: \"Clear skies. Persimmons ripe. R. called — good news about the promotion, though she [[downplayed]] it. Soup.\"\n\nRei sat with that entry for a long time. She had indeed downplayed the promotion, worried it would sound like boasting to a sick man. He had seen through her in four words and then, in his fashion, moved on to soup. There was no deathbed philosophy anywhere in the notebook, no [[reckoning]] with what was coming. He had simply kept taking [[inventory]] of his days until the days stopped, as though the act of noticing were itself the philosophy — as though attention, sustained daily for four decades, amounted to a kind of prayer.\n\nShe bought a spiral notebook on the way home. That night she wrote her first entry, feeling both foolish and ceremonial: \"November 8. First frost. Dad's whisky is nearly gone. It's terrible. I understand now why he drank it — it was cheap, and he was saving for something. I never found out what.\"\n\nThen, after some thought, she added: \"Curry.\""}],"g":{"beside the point":["表現","的外れの、本質と無関係の","the point（要点）の傍ら（beside）＝論点からずれていること。「事実だが今それは関係ない」と切り分ける、議論や内省で重宝する表現です。","Whether it was legal is beside the point — it was wrong."],"anticipated":["動詞","〜を予期していた","expect より高度に「予測して心構え・準備までする」ニュアンス。anticipate + 名詞/-ing の形をとり、that 節も可。名詞形 anticipation（期待）。","The hotel anticipated our every need."],"grievances":["名詞","不満、恨み言（grievance の複数形）","grieve（嘆く）と同根で、正式に訴えたくなるような不平・不満。air one's grievances（不満をぶちまける）が定番コロケーション。労使関係でも頻出の語。","The meeting became a session for airing old grievances."],"unrelenting":["形容詞","容赦ない、絶え間ない","relent（手を緩める）に un- で「決して緩まない」。厳しさにも、ここでのように驚嘆すべき継続にも使えます。relentless もほぼ同義。","She pursued the truth with unrelenting patience."],"unremarkable":["形容詞","特筆すべきことのない、平凡な","remark（言及する）+ -able の否定形＝「わざわざ言及する価値がない」。悪口ではなく、淡々と平凡さを述べる中立的な語。本文ではその平凡さこそが主題です。","It was an unremarkable street, which is why nobody noticed."],"compressed":["動詞","圧縮された","ファイル圧縮と同じ compress。ここでは感情や記憶が数語に「圧縮」されている比喩。decompress（解凍する）との対比が本文の仕掛けです。","Years of friendship were compressed into a single photograph."],"telegraphic":["形容詞","電報文体の、極端に簡潔な","telegraph（電報）から。電報は文字数で課金されたため、冠詞や助詞を省いた「Cold again. Cutlet sandwich.」式の文体をこう呼びます。","He spoke in telegraphic sentences: 'Airport. Now. Hurry.'"],"deemed":["動詞","〜とみなした、判断した","consider のフォーマル版。deem A B（AをBとみなす）の第5文型で使われ、deem it worth ～（〜の価値があるとみなす）は上級らしい構文です。","The project was deemed too risky to continue."],"trailed off":["句動詞","次第に途切れた、尻すぼみになった","trail（引きずる）+ off。声や文章が徐々に小さくなって消えること。Her voice trailed off. は小説の会話描写の定番表現です。","He started to explain, then trailed off mid-sentence."],"downplayed":["動詞","〜を控えめに言った、軽く見せた","down + play で「実際より小さく演じる」。謙遜にも隠蔽にも使えます。反対語は exaggerate（誇張する）や play up。","She downplayed her injury so the team wouldn't worry."],"reckoning":["名詞","清算、総決算、覚悟の対峙","reckon（計算する）から「借りを清算する時」「避けてきた現実と向き合う瞬間」。a day of reckoning（審判の日）は聖書由来の定番句です。","The scandal forced a reckoning with the company's past."],"inventory":["名詞","目録、棚卸し","在庫一覧が原義。take inventory of ～ で「〜を棚卸しする＝一つずつ数え上げて把握する」。人生や感情の「棚卸し」という比喩が英語では非常によく効きます。","Every January she takes inventory of her year."]}}];
+const EXTRA_WORKS = [{"id":"a2-teapot","level":"A2","title":"The Blue Teapot","titleJa":"あおいティーポット","blurb":"海辺の小さな喫茶店で見つかった古いティーポット。その湯気は、人の心がいちばん必要としているものをそっと映し出す、やさしい魔法の物語。","chapters":[{"title":"The Teapot on the Shelf","text":"Mei was nineteen years old. She lived with her grandmother in a small town [[by the sea]]. Her grandmother had a little tea shop called Sora. The shop was old. The chairs did not match, and the door made a funny sound when it opened. But the people of the town loved the shop very much.\n\nOne rainy morning, Grandma caught a cold, so Mei [[took care of]] the shop alone. She was [[nervous]]. She dropped a spoon three times before ten o'clock.\n\nWhile she was cleaning the kitchen, she found a small blue teapot on a high shelf. It was [[covered with]] dust. “Strange,” Mei said. “I have never seen this teapot before.” She washed it carefully and made tea in it for her first customer of the day.\n\nThe customer was Mr. Sato, the town's postman. He looked very tired. Mei [[poured]] the hot tea into his cup. Then something strange happened. The steam from the tea did not [[disappear]]. It moved slowly and made a small picture in the air. It was a picture of a dog!\n\nMr. Sato's eyes became wide. “That looks like Hachi,” he said quietly. “My dog. He [[ran away]] last week. I miss him [[so much]].”\n\nThe steam dog turned its head and looked at the door. Then it was gone.\n\n“Excuse me!” Mr. Sato said. He [[stood up]], put some money on the table, and ran out into the rain.\n\nMei held the blue teapot in her hands. Her [[heart was beating fast]]. “What are you?” she [[whispered]]."},{"title":"News Travels Fast","text":"The next morning, the shop door opened with its funny sound. Mr. Sato walked in, and a small brown dog walked in behind him!\n\n“You found him!” Mei said.\n\n“Yes!” Mr. Sato smiled. “The steam picture helped me remember something. Hachi loves the old bridge near the river. I went there, and he was waiting for me. Mei, your tea is special.”\n\nNews [[travels fast]] in a small town. Soon, many people came to the shop and [[asked for]] tea from the blue teapot.\n\nThe teapot did not make a picture for everyone. But sometimes, the steam moved and made a small [[shape]]. For Kenji, a quiet high school student, it made a picture of two boys playing soccer. Kenji looked at it [[for a long time]]. “I [[had a fight with]] my best friend,” he said at last. “Maybe I should [[say sorry]] to him.”\n\nThat evening, Mei told her grandmother everything. Grandma did not look surprised. She smiled softly.\n\n“Ah, the blue teapot,” she said. “So it [[woke up]] again.”\n\n“You know about it?” Mei asked.\n\n“My mother used it many years ago,” Grandma said. “It is a kind teapot. It cannot make gold or money. It only shows one small thing, the thing a person's heart needs. But listen, Mei. The teapot always [[belongs to]] one person. Now it has [[chosen]] you.”\n\n“Chosen me? What does that mean?”\n\nGrandma looked out of the window at the dark sea. “It means the teapot has one more job. And soon, it will show you.”"},{"title":"The Lantern Boats","text":"That night, Mei could not sleep. One more job? What did the teapot want to show her?\n\nThe answer came two days later. After the shop closed, Mei made tea for Grandma with the blue teapot. The steam rose, moved slowly, and made a picture: a small boat with a paper lantern, floating on the sea.\n\nGrandma became very quiet. Then Mei saw tears in her eyes.\n\n“Grandma? [[What's wrong]]?”\n\n“Your grandfather was a fisherman,” Grandma said. “Every summer, we watched the lantern boats together at the sea festival. After he died, I stopped going. The beach is far, and my legs are old. But I still [[think about]] it every year.”\n\nMei [[held her hand]]. “Then I will take you. This Saturday.”\n\nOn Saturday, Mei [[put a sign on]] the shop door: “Closed today. [[Gone to]] the sea!” Mr. Sato [[gave them a ride]] in his little red car, and Hachi sat by the window. Kenji came too, with his best friend. They [[made up]] last week.\n\nAt the beach, hundreds of lantern boats floated on the dark water. The lights looked like stars on the sea. Grandma watched them, and she smiled and cried [[at the same time]]. “Thank you, Mei,” she said. “This is the best gift.”\n\nAt home, Mei made one last cup of tea. The steam rose and made a tiny heart. Then the teapot became quiet, like any other teapot.\n\nBut that was [[all right]]. Mei smiled and put it back on the shelf, ready for tomorrow. Small magic was [[enough]]."}],"g":{"by the sea":["表現","海のそばに","場所を表す by は「〜のすぐそば」。live by the sea や sit by the window のように使い、near よりも距離がぐっと近いイメージです。","They have a small house by the sea."],"took care of":["句動詞","〜の世話をした・切り盛りした","take care of は人だけでなく、店や仕事を「任されて面倒を見る」ときにも使える万能表現。別れ際の Take care! なら「じゃあね、元気で」の意味になります。","She took care of the shop while her mother was away."],"nervous":["形容詞","緊張して","「神経質」ではなく、試験や初仕事の前の「ドキドキ・そわそわ」を表す日常語。get nervous（緊張してくる）の形も頻出です。","I was nervous before the test."],"covered with":["表現","〜におおわれて","be covered with... で「一面〜だらけ」。dust（ほこり）、snow、flowers など、表面に広がるものと相性のよいコロケーションです。","The mountain was covered with snow."],"poured":["動詞","注いだ","pour は液体を「とくとくと注ぐ」動詞。pour tea into a cup の形で覚えましょう。雨が激しく降るときも It's pouring. と言います。","He poured milk into the glass."],"disappear":["動詞","消える","dis-（否定）+ appear（現れる）で「見えなくなる」。煙や人が視界から消えるときの定番動詞で、反対語の appear とセットで覚えると忘れません。","The cat disappeared into the garden."],"ran away":["句動詞","逃げた・いなくなった","run away は「走って去る＝逃げる」。ペットや子どもがいなくなるときの決まった言い方で、run away from home なら「家出する」です。","The rabbit ran away from the dog."],"so much":["表現","とても・すごく","動詞の後ろに置いて気持ちを強める表現。miss you so much や thank you so much のように、miss や love と特に相性がよいです。","I miss my hometown so much."],"stood up":["句動詞","立ち上がった","stand（立っている状態）に up がつくと「立ち上がる」という動きになります。反対は sit down。動作とセットで体で覚えましょう。","Everyone stood up when the teacher came in."],"heart was beating fast":["表現","心臓がドキドキしていた","驚き・緊張・恋のドキドキはすべてこの形で表せます。My heart is beating fast. は日本語の「胸が高鳴る」にいちばん近い英語です。","My heart was beating fast before the interview."],"whispered":["動詞","ささやいた","whisper は声をひそめて話すこと。said の代わりに使うと、場面が静かで秘密めいた雰囲気になります。反対に大声で言うなら shout です。","She whispered the answer to me."],"travels fast":["表現","（うわさなどが）すぐ広まる","News travels fast. は「うわさはすぐ広まる」という決まり文句。travel は「旅行する」だけでなく「（情報や音が）伝わる」の意味もあります。","Good news travels fast in this school."],"asked for":["句動詞","〜を求めた・注文した","ask for は「〜をください」と頼むこと。ask him（彼にたずねる）と ask for help（助けを求める）の違いに注意しましょう。","She asked for a glass of water."],"shape":["名詞","形","丸や三角など、物の「形」。make a shape（形を作る）、in the shape of a star（星の形の）のように使います。","The cloud had the shape of a fish."],"for a long time":["表現","長い間","期間を表す for の代表的な使い方。「じっと〜し続けた」というニュアンスを簡単に足せる、会話でも文章でも頻出の表現です。","He looked at the painting for a long time."],"had a fight with":["表現","〜とけんかした","have a fight with... は殴り合いだけでなく「口げんか」にも使う日常表現。仲直りは make up と言い、セットで覚えると便利です。","I had a fight with my sister yesterday."],"say sorry":["表現","あやまる","apologize のやさしい言い方で、子どもから大人まで日常会話で使います。say sorry to +人 の形で「〜にあやまる」となります。","You should say sorry to your friend."],"woke up":["句動詞","目を覚ました","wake up は「目が覚める」。ここでは魔法の道具が「眠りから覚めた」という比ゆ的な使い方です。get up（起き上がる）との違いにも注意。","I woke up at six this morning."],"belongs to":["句動詞","〜のものである","belong to +人 で「〜の持ち物だ」。持ち主を説明する自然な言い方です。進行形にしない動詞である点も大切なポイント。","This umbrella belongs to my father."],"chosen":["動詞","選んだ（chooseの過去分詞）","choose-chose-chosen の変化はテスト頻出。has chosen で「（すでに）選んでしまった」という完了の意味になります。","She has chosen a red dress for the party."],"What's wrong":["表現","どうしたの？","相手の様子がおかしいときの定番フレーズ。What's wrong with you? と with をつけると責める響きになることがあるので、心配するときは What's wrong? だけが安全です。","You look sad. What's wrong?"],"think about":["句動詞","〜のことを考える","think about は「あれこれ思いをめぐらせる」。思い出や計画をじっくり考えるときは、think of よりも about が自然です。","I often think about my school days."],"held her hand":["表現","彼女の手をにぎった","hold one's hand は「手をにぎる」。はげましや愛情を表す動作の定番表現で、hold-held-held の不規則変化も一緒に覚えましょう。","The little girl held her mother's hand."],"put a sign on":["表現","〜に貼り紙を出した","put a sign on the door で「ドアに貼り紙を出す」。sign は「標識・掲示」の意味で、signature（署名）と混同しないよう注意しましょう。","The shop put a sign on the window: Open at ten."],"Gone to":["表現","〜へ行っています（不在の掲示）","貼り紙やメモで使う省略表現。Gone to lunch.（昼食に出ています）のように、主語と be 動詞を省くのが掲示の英語らしい書き方です。","The note on the door said: Gone to the bank."],"gave them a ride":["表現","彼らを車で送ってあげた","give +人+ a ride で「車に乗せてあげる」。Can you give me a ride? はアメリカ英語の超定番。イギリスでは a lift をよく使います。","My uncle gave us a ride to the station."],"made up":["句動詞","仲直りした","make up には多くの意味がありますが、けんかの後なら「仲直りする」。have a fight（けんかする）と対で覚えると会話ですぐ使えます。","The two friends made up after the fight."],"at the same time":["表現","同時に","二つのことが一度に起こるときの必須表現。smile and cry at the same time（泣き笑い）のように、感情表現とも相性抜群です。","He was eating and watching TV at the same time."],"all right":["表現","大丈夫・問題ない","OK とほぼ同じ意味のやわらかい表現。That's all right. は「気にしないで」、Are you all right? は「大丈夫？」と、場面で意味が少し変わります。","Don't worry. Everything is all right."],"enough":["形容詞","十分な","「それで足りる」という満足を表す語。big enough（十分大きい）のように、形容詞を修飾するときは後ろに置く語順が日本人学習者の落とし穴です。","We have enough food for everyone."]}},{"id":"a2-shiny","level":"A2","title":"The Mystery of the Shiny Things","titleJa":"きえたピカピカのなぞ","blurb":"商店街から次々にきえる小さな光りもの。探偵にあこがれる少女ハナと弟リクが夏休みに挑む、心あたたまるなぞ解き。","chapters":[{"title":"Something Is Missing","text":"Hana was ten years old, and she wanted to be a [[detective]]. She read detective stories every night, and she always carried a small notebook.\n\nSummer vacation started on a hot Monday. Like every summer, Hana and her little brother Riku went to their grandfather's shopping street by the station. Grandpa had a small vegetable shop there.\n\nBut this summer, something was different. The people of the shopping street looked worried.\n\n“My silver spoon [[went missing]] yesterday,” said Mrs. Ueda, the baker. “It was my mother's spoon. I left it on the table by the window, just [[for a minute]]. When I came back, it was gone.”\n\n“My watch is gone, too,” said Mr. Tanaka from the flower shop. “I put it by the door in the morning. I [[looked everywhere]], but I cannot find it.”\n\nHana's eyes started to shine. She opened her notebook. “Please tell me everything,” she said. “I will [[write it down]].”\n\nRiku laughed. “You sound like a real detective.”\n\n“I am a real detective,” Hana said. “And this is my first [[case]].”\n\nBut that afternoon, Hana's pink hairpin disappeared from the front table of Grandpa's shop. It was small and [[shiny]].\n\n“This is not funny now,” Hana said. “Grandpa, is there a thief on this street?”\n\nGrandpa [[shook his head]]. “Everyone here is a friend, Hana. Nobody steals. But small things [[keep disappearing]]. It is very [[strange]].”\n\nThat night, Hana looked at her notebook for a long time. A spoon. A watch. A hairpin. “There is an answer somewhere,” she thought. “And I will find it.”"},{"title":"The Trap","text":"The next morning, Hana and Riku visited every shop on the street. Hana asked many questions and wrote all the answers in her notebook.\n\nAfter lunch, they sat under a tree, and Hana read her notes again. Slowly, she saw a [[pattern]].\n\n“Riku, listen,” she said. “First, all the missing things are small. Second, they are all shiny. Third, they all disappeared in the morning. And fourth, they were all near an open window or an open door.”\n\nRiku's eyes became big. “So the thief likes shiny things, comes in the morning, and can [[get in]] through windows?”\n\n“Yes. And nobody ever sees him. So maybe the thief is very small. Or very fast. Or…” Hana [[looked up at]] the sky. “Or maybe the thief can fly.”\n\n“Fly?!” Riku shouted.\n\n“It is just an idea. A good detective checks every idea. So we need a [[trap]].”\n\nThe trap was simple. They [[borrowed]] the shiniest spoon in Grandpa's kitchen and put it on a small table in front of the shop. Then they [[hid behind]] the vegetable boxes and waited.\n\nThey waited for one hour. Riku's legs hurt, and he wanted to [[give up]].\n\n“[[Be patient]],” Hana whispered. “Detectives wait.”\n\nThen it happened. There was a soft sound of wings. A big black bird [[landed on]] the table. A crow! It looked left, it looked right, and it picked up the spoon with its beak.\n\n“The thief!” Riku shouted.\n\nThe crow [[flew away]], up over the roofs, toward the tall tree behind the old temple.\n\n“Follow it!” cried Hana. “Don't lose that bird!”"},{"title":"The Treasure in the Tree","text":"Hana and Riku [[ran after]] the crow. They ran past the bakery, past the flower shop, and through the old temple gate. The crow flew into a tall tree and disappeared between the green leaves.\n\n“Look!” Riku [[pointed]]. High in the tree, they saw a big [[nest]].\n\nHana ran back to the shopping street and returned with Grandpa and Mr. Tanaka. Mr. Tanaka carried a long [[ladder]].\n\n“Please be careful,” Hana said.\n\nMr. Tanaka [[climbed up]] slowly and looked into the nest. Then he started to laugh.\n\n“Everything is here!” he called. “Mrs. Ueda's spoon! My watch! A pink hairpin! And… about twenty bottle caps!”\n\nThe crow sat on a high branch and watched them with one black eye. It looked a little sad.\n\n“[[Poor bird]],” said Riku. “He is not a bad thief. He just loves shiny things. Like me and my game cards.”\n\nMr. Tanaka took the watch and the hairpin, but he left the bottle caps in the nest. “He can keep those,” he said, smiling.\n\nThat afternoon, Mrs. Ueda [[got her spoon back]]. She held it and [[almost cried]]. “This spoon came home [[because of]] two young detectives,” she said. “Thank you, Hana. Thank you, Riku. Please come to my bakery. The melon bread is free today!”\n\nThat night, Hana opened her notebook and wrote: “Case number one: [[solved]]. The thief was a crow. He is not bad. He just loves beautiful things.”\n\nRiku [[looked over her shoulder]]. “Hana, what is our next case?”\n\nHana smiled and closed the notebook. “Don't worry, little brother. In this shopping street, there is always a new mystery.”"}],"g":{"detective":["名詞","探偵","detect（見つけ出す）+ -ive から。detective story（推理小説）、play detective（探偵ごっこをする）などのコロケーションで覚えましょう。","Sherlock Holmes is a famous detective."],"went missing":["表現","行方不明になった","go missing は「（物や人が）いなくなる」の決まった言い方。be lost より「消えた」というニュアンスが強く、ニュースでもよく使われます。","My keys went missing this morning."],"for a minute":["表現","ちょっとの間","文字どおり「1分間」ではなく「ほんの少しの間」。just for a minute とすると「ほんとに一瞬だけ」と強調できます。","Can I talk to you for a minute?"],"looked everywhere":["表現","くまなく探した","look everywhere は「あらゆる場所を見る＝くまなく探す」。everywhere・somewhere・nowhere は場所を表す副詞のなかまです。","I looked everywhere, but I cannot find my phone."],"write it down":["句動詞","それを書きとめる","write down は「メモする」。目的語が代名詞のときは write it down の語順になり、write down it とは言えません。忘れたくないことに使います。","Please write it down before you forget."],"case":["名詞","事件","探偵ものの「事件」は case。solve a case（事件を解決する）、Case closed.（一件落着）はミステリーの決まり文句です。","The police solved the case in two days."],"shiny":["形容詞","ぴかぴか光る","shine（光る）の形容詞形。宝石・金属・新品のものに使います。bright は光そのものが強いこと、shiny は表面がつやつや光ることです。","She wore shiny new shoes."],"shook his head":["表現","首を横にふった","shake one's head は「いいえ」を表す動作。「うなずく」は nod です。shake-shook-shaken の不規則変化も一緒に覚えましょう。","She shook her head and said no."],"keep disappearing":["表現","次々に消える","keep + 動詞ing で「〜し続ける・何度も〜する」。困ったことが繰り返されるときによく使う形です。","My pens keep disappearing from my desk."],"strange":["形容詞","おかしな・不思議な","「普通と違って変だ」という意味の基本語。a strange sound（変な音）、That's strange.（おかしいな）は日常会話の定番です。","I heard a strange sound last night."],"pattern":["名詞","パターン・規則性","ばらばらに見える出来事の中にある「共通の型」。see a pattern（規則性に気づく）は、なぞ解きや分析の場面で必ず出てくる言い方です。","The doctor found a pattern in the numbers."],"get in":["句動詞","中に入る","get in は「（せまい所や建物、車に）入り込む」。enter よりくだけた言い方で、get in the car（車に乗る）も同じ形です。","The cat gets in through the small window."],"looked up at":["表現","〜を見上げた","look up（上を見る）+ at（対象）で「〜を見上げる」。空や高い建物を見るときのセット表現です。辞書を引く look up とは別の意味なので注意。","We looked up at the stars."],"trap":["名詞","わな","動物や犯人をつかまえる「しかけ」。set a trap（わなをしかける）、fall into a trap（わなにはまる）のコロケーションで覚えましょう。","They set a trap for the mouse."],"borrowed":["動詞","借りた","borrow は「無料で借りて持っていく」。図書館の本やペンに使います。その場で使うトイレや電話は borrow ではなく use を使うのがポイントです。","I borrowed three books from the library."],"hid behind":["表現","〜のかげにかくれた","hide behind... で「〜の後ろにかくれる」。hide-hid-hidden の変化は不規則です。かくれんぼは hide-and-seek と言います。","The boy hid behind the curtain."],"give up":["句動詞","あきらめる","「ギブアップ」として日本語にもなっている句動詞。Don't give up!（あきらめないで）は、はげましの定番フレーズです。","Never give up on your dream."],"Be patient":["表現","がまんして・あせらないで","patient は形容詞で「忍耐強い」。命令文の Be patient. は「もう少し待って、あわてないで」。名詞の patient（患者）と同じつづりなので注意しましょう。","Be patient. Dinner will be ready soon."],"landed on":["句動詞","〜に降り立った","land は名詞「陸」だけでなく、動詞「着陸する」の意味があります。鳥や飛行機が land on +場所 の形で使います。","A butterfly landed on her shoulder."],"flew away":["句動詞","飛び去った","fly（飛ぶ）+ away（遠くへ）で、鳥や風船が見えなくなるまで飛んでいくイメージ。fly-flew-flown の不規則変化も要チェックです。","The balloon flew away into the sky."],"ran after":["句動詞","〜を追いかけた","run after は「走って追いかける」。chase と同じ意味ですが、簡単な単語の組み合わせで表せる便利な句動詞です。","The dog ran after the ball."],"pointed":["動詞","指さした","point は「指し示す」。point at や point to +対象 の形で使います。実際の会話では人を指さすのは失礼とされるので、使う場面に注意。","He pointed at the big cloud."],"nest":["名詞","巣","鳥の「巣」。build a nest（巣を作る）のコロケーションで覚えましょう。ハチなどの昆虫の巣にも使えます。","The birds built a nest in the tree."],"ladder":["名詞","はしご","立てかけて登る「はしご」。climb a ladder（はしごを登る）で覚えましょう。つづりが似ている letter（手紙）と混同しないように。","Be careful when you climb the ladder."],"climbed up":["句動詞","登っていった","climb だけでも「登る」ですが、up をつけると上へ向かう動きが強調されます。木・はしご・山など、たての移動に使います。","The children climbed up the hill."],"Poor bird":["表現","かわいそうな鳥","poor は「貧しい」のほかに「かわいそうな」の意味があります。Poor you!（かわいそうに！）のように、同情を表す形容詞として会話で大活躍します。","Poor cat! It is wet from the rain."],"got her spoon back":["表現","スプーンを取り戻した","get ... back は「失ったものを取り戻す」。get + 物 + back の語順がポイントで、返してもらう場面の万能表現です。","I finally got my umbrella back from my friend."],"almost cried":["表現","泣きそうになった","almost + 過去形は「もう少しで〜するところだった（実際はしなかった）」。almost cried は「泣かなかったが泣く寸前だった」という意味になります。","I almost missed the train this morning."],"because of":["表現","〜のおかげで・〜のせいで","because of の後ろには名詞がきます（because の後ろは文）。よい結果にも悪い結果にも使える便利な前置詞句です。","The game stopped because of the rain."],"solved":["動詞","解決した","solve は問題やなぞを「解く」。solve a mystery や solve a problem のコロケーションで覚えましょう。名詞形は solution です。","She solved the math problem quickly."],"looked over her shoulder":["表現","彼女の肩ごしにのぞきこんだ","look over one's shoulder は「肩ごしに見る」。人が書いているものや画面を横からのぞく場面の決まった言い方です。","He looked over my shoulder to read the letter."]}},{"id":"b1-ferry","level":"B1","title":"The Last Ferry","titleJa":"最終フェリー","blurb":"完璧な計画にこだわる一人旅のマヤが、列車の故障で島行きの最終フェリーを逃したことをきっかけに、スコットランドの小さな港町で思いがけない出会いと旅の本当の楽しさを見つける物語。","chapters":[{"title":"The 5:15 to Nowhere","text":"Maya had been [[looking forward to]] this trip for months. It was her first real holiday [[on her own]], and she wanted everything to be perfect. She had a spreadsheet with train times, hotel addresses, and even the opening hours of every museum. Her friends laughed at her careful plans, but Maya didn't care. “If you plan well, nothing can go wrong,” she always said.\n\nShe [[set off]] from Glasgow early in the morning, feeling excited. Her goal was the tiny island of Innisbride, off the west coast of Scotland. To get there, she had to catch the last ferry at half past six. It was the only boat of the day, so she had given herself [[plenty of time]]. At least, that was the plan.\n\nTwo hours into the journey, the train slowed down and stopped between green hills. There was no station, no town — they were [[in the middle of nowhere]]. After a long silence, the driver's voice came through the speakers. “Ladies and gentlemen, I'm afraid the engine has [[broken down]]. We are waiting for another train to pick us up.”\n\nMaya checked her watch every few minutes. One hour passed. Then another. When the rescue train finally arrived, she tried to [[figure out]] if she could still make the ferry, but the numbers were cruel. It [[turned out]] that she would arrive at the port at seven o'clock — thirty minutes too late.\n\nShe wanted to cry. Months of careful planning, ruined by one old engine. An elderly man across the aisle noticed her face. “Missed a connection, love?” he asked kindly.\n\n“The last ferry to Innisbride,” Maya said. “There isn't another one until tomorrow morning, and I don't even have a hotel on this side of the water. I have no idea what to do now.”\n\n“Ah, you'll be fine,” he said with a warm smile. “Portnahaven is a friendly little town. Things have a way of [[working out]] around here, you'll see.”\n\nMaya wasn't so sure about that. As the train finally rolled into the small port town, she saw the ferry through the window — a white dot already halfway to the island. She took a deep breath, picked up her heavy backpack, and stepped onto the platform, completely [[at a loss]]."},{"title":"The Blue Door","text":"The port town of Portnahaven was quiet in the evening light. Maya [[wandered around]] the harbour for a while, watching the fishing boats and trying not to feel sorry for herself. Her stomach growled loudly. She hadn't eaten since breakfast, so she decided to [[grab a bite]] before looking for a room.\n\nShe [[came across]] a small café with a bright blue door at the end of the harbour. A handwritten sign said “Open — sort of.” Inside, a woman with red hair was stacking chairs on the tables.\n\n“Sorry, we're closing,” the woman said. Then she looked at Maya's tired face and huge backpack. “Oh, sit down. You look like you've had quite a day.”\n\nMaya told her the whole story while the woman, whose name was Fiona, warmed up some soup and cut thick slices of fresh bread. To her own surprise, Maya soon found herself laughing about the broken train. The two of them [[hit it off]] immediately.\n\n“So you've got nowhere to stay?” Fiona asked. “Every guest house in town is full — there's a music festival this weekend. But don't worry. I can [[put you up]]. There's a spare room above the café.”\n\n“I couldn't possibly—” Maya began.\n\n“Nonsense. What are you going to do, sleep on the beach?” Fiona waved her hand. “Just [[make yourself at home]]. I'll only charge you a bowl of soup and a bit of conversation.”\n\nThat evening, Fiona's neighbours [[dropped by]] one after another: a fisherman named Callum, a retired teacher, two young musicians with a guitar. Someone started to play, someone started to sing, and before long the tiny café was full of noise and light. Maya, who was usually shy with strangers, [[joined in]] without thinking twice.\n\n“You know,” Callum said [[out of the blue]], “I'm taking my boat past Innisbride tomorrow at six. I could drop you there before the ferry even wakes up.”\n\nMaya stared at him. “Really? You'd do that for me?”\n\n“Why not? But I warn you — six means six. I won't wait!” Everyone laughed.\n\nLater, lying in the little room above the café, Maya [[couldn't help]] smiling. Her perfect plan was in pieces, but somehow this had been the best day of her trip so far. Then she remembered Callum's warning — six means six — and set three alarms, [[just in case]]."},{"title":"Six Means Six","text":"Maya woke up before her alarms. The sky over the harbour was pale pink, and Callum's boat was already making noise by the pier. Fiona [[saw her off]] with coffee in a paper cup and a warm hug. “Now, [[keep in touch]], you hear? And come back for the festival next year.”\n\n“I promise,” Maya said, and she meant it.\n\nThe boat ride was nothing like the big ferry she had planned to take. Cold wind, the smell of salt and diesel, seabirds screaming overhead. Callum pointed at seals lying on the rocks and told her stories about every lighthouse they passed. When Innisbride finally appeared through the morning mist, Maya felt her heart [[speed up]]. The island was more beautiful than any photo she had seen.\n\n“There you go,” Callum said, helping her onto the small stone pier. “Delivered before the ferry, as promised.”\n\n“How can I ever thank you?”\n\n“Easy. When you write about your trip, [[leave out]] the part where my boat smells of fish.” He winked and pushed off from the pier.\n\nMaya spent two perfect days on the island, determined to [[make the most of]] every hour. She climbed the hill at sunrise, ate fresh crab by the water, and let her spreadsheet stay closed in her bag. Strangely, the things she knew she would remember were not the famous views. They were the soup in Fiona's café, the music, the seals, and Callum's terrible jokes.\n\nOn her last morning, instead of taking the direct bus to Glasgow, she chose the slow ferry back to Portnahaven. Fiona was [[over the moon]] when Maya walked through the blue door again. “I knew it! Sit down, the soup's still warm.”\n\n“I've been thinking,” Maya said. “I used to believe a good trip was a plan that [[goes smoothly]]. But my train broke down, I missed my ferry, and it was still the best trip of my life. That delay was [[a blessing in disguise]].”\n\nFiona laughed. “Out here, we just call that a Tuesday.”\n\nOn the train home, Maya opened her spreadsheet one last time. She deleted every row except one and typed a new note at the top: “Leave space for things to [[go wrong]]. That's where the good stuff happens.” Then she closed her laptop, looked out of the window, and began, [[for a change]], to dream instead of plan."}],"g":{"looking forward to":["句動詞","〜を楽しみにしている","look forward to は前置詞 to の後に名詞か動名詞(-ing)が来るのがポイント。be looking forward to と進行形にするとカジュアルで温かい響きになり、メールの結びの定番でもあります。","I'm really looking forward to the concert next week."],"on her own":["表現","一人で、自力で","alone と違って「自立して・独力で」という前向きなニュアンスを含みます。live on one's own(一人暮らしする)、do it on your own(自力でやる)のように使います。","My daughter made dinner on her own for the first time."],"set off":["句動詞","出発する、旅立つ","旅など少し長めの移動を始めるときの定番句動詞。set off for + 目的地の形も頻出です。leave よりも「さあ出発だ」という旅立ちの感じが出ます。","We set off for the mountains before sunrise."],"plenty of time":["表現","十分すぎるほどの時間","plenty of は enough より「たっぷりある」と余裕を強調するコロケーション。plenty of room(十分なスペース)、plenty of chances(チャンスはいくらでもある)などにも広げられます。","Don't rush — we have plenty of time before the movie."],"in the middle of nowhere":["表現","人里離れた場所で、辺ぴな所で","「何もない所のど真ん中」という比喩で、店も駅も見当たらない場所を大げさに表す口語表現。旅のトラブル談で非常によく登場します。","Our car ran out of gas in the middle of nowhere."],"broken down":["句動詞","(機械・乗り物が)故障した","break down は車・電車・機械が「動かなくなる」ときの最も自然な言い方。人に使うと「泣き崩れる・精神的に参る」の意味になる点も要注意です。","My washing machine broke down again this morning."],"figure out":["句動詞","(考えて)理解する、答えを見つけ出す","understand と違い「頭をひねって答えにたどり着く」過程を含む口語表現。figure out how to や figure out if の形が特に頻出です。","I can't figure out how to open this file."],"turned out":["句動詞","結局〜だと分かった、判明した","It turned out that... の形で「ふたを開けてみたら〜だった」という意外な結果を伝える超頻出表現。turn out to be + 名詞/形容詞の形も重要です。","The rumor turned out to be true."],"working out":["句動詞","うまくいく、丸く収まる","問題や状況が「なんとか良い方向に落ち着く」という意味。Things will work out. は落ち込んでいる人への励ましの定番フレーズです。ジムで「運動する」の意味もあります。","Don't worry — everything will work out in the end."],"at a loss":["表現","途方に暮れて、どうしていいか分からず","be at a loss で「打つ手が分からない」状態を表します。be at a loss for words(言葉を失う)という形も頻出。confused より少し落ち着いた響きです。","When the client asked me that question, I was at a loss."],"wandered around":["句動詞","ぶらぶら歩き回った","目的地を決めずに気の向くまま歩き回ること。walk around より「当てもなく」というニュアンスが強く、観光や散策の描写にぴったりです。","We spent the afternoon wandering around the old town."],"grab a bite":["表現","軽く食事をする、さっと食べる","grab は「さっとつかむ」。カジュアルに「ちょっと食べていこう」と誘うときの定番で、grab a bite to eat、grab a coffee のようにも使えます。","Do you want to grab a bite before the meeting?"],"came across":["句動詞","偶然見つけた、出くわした","探していたわけではないのに「たまたま見つける」のがポイントで、find との違いは偶然性です。物・人・情報のどれにも使えます。","I came across an old photo while cleaning my room."],"hit it off":["表現","意気投合する、すぐ仲良くなる","初対面なのにすぐ打ち解けたときに使う口語イディオム。hit it off with someone で「〜と気が合った」。出会いの場面の過去形で使われることが多いです。","My brother and my new roommate hit it off right away."],"put you up":["句動詞","(人を)家に泊める","put someone up で「自宅に泊めてあげる」。ホテルではなく個人の家に泊めてもらう場面の表現で、旅先の会話でとても役立ちます。","My aunt put us up for the night when we visited London."],"make yourself at home":["表現","くつろいでね、遠慮しないで","客を家に迎えたときの決まり文句で、直訳は「自分の家にいるようにして」。ホストの温かさを表すおもてなし表現の代表です。","Come in and make yourself at home — I'll get some tea."],"dropped by":["句動詞","ふらっと立ち寄った","予告なしに、または気軽に短時間だけ訪ねること。drop by / drop in / stop by はほぼ同義のカジュアル表現で、visit よりずっと軽い響きです。","Feel free to drop by anytime this weekend."],"joined in":["句動詞","(輪に)加わった、一緒に参加した","すでに始まっている歌・ゲーム・会話などに「途中から加わる」こと。join in the fun、join in the conversation のように使います。","Everyone was singing, so I joined in."],"out of the blue":["表現","突然、何の前触れもなく","「青空からいきなり(雷が落ちる)」が語源のイディオム。suddenly より驚きのニュアンスが強く、予想外の連絡や発言によく使います。","She called me out of the blue after ten years."],"couldn't help":["表現","〜せずにいられなかった","can't help + -ing で「こらえようとしても自然に〜してしまう」。I couldn't help laughing.(笑わずにいられなかった)のように、感情があふれる場面で使います。","I couldn't help smiling when I saw the puppy."],"just in case":["表現","念のため、万が一に備えて","文末に付け足すだけで「もしものために」を表せる便利フレーズ。in case + 文(〜するといけないから)の形とセットで覚えると使い分けができます。","Take an umbrella with you, just in case."],"saw her off":["句動詞","(人を)見送った","see someone off で、駅や空港まで行って「見送る」こと。日本語の「見送り」にぴったり対応する句動詞です。","My whole family came to the airport to see me off."],"keep in touch":["表現","連絡を取り合う","別れ際の定番フレーズで、Let's keep in touch! は「これからも連絡してね」。get in touch(連絡を取る)、stay in touch(連絡を保つ)も一緒に覚えましょう。","We promised to keep in touch after graduation."],"speed up":["句動詞","速くなる、加速する","自動詞にも他動詞にも使える句動詞で、心臓の鼓動・乗り物・作業のペースなど幅広く使えます。反対語は slow down です。","The car sped up as it entered the highway."],"leave out":["句動詞","省く、入れないでおく","意図的に(またはうっかり)含めないこと。leave out the details(詳細を省く)のように使い、受け身の feel left out は「仲間外れに感じる」という頻出表現です。","You can leave out the last question if it's too difficult."],"make the most of":["表現","〜を最大限に楽しむ、活用する","限られた時間やチャンスを「めいっぱい生かす」こと。make the most of your stay / weekend / youth など、旅行や励ましの場面で大活躍します。","Let's make the most of our last day in Paris."],"over the moon":["表現","大喜びで、有頂天で","very happy のイギリス英語らしい口語イディオム。be over the moon about 〜 の形で使います。「月を飛び越えるほどうれしい」というイメージです。","She was over the moon about her exam results."],"goes smoothly":["表現","順調に進む","go smoothly は計画やイベントが「トラブルなく進む」ことを表す定番コロケーション。The interview went smoothly. のように過去形でもよく使います。","I hope the presentation goes smoothly tomorrow."],"a blessing in disguise":["表現","不幸に見えて実はありがたいこと、けがの功名","直訳は「変装した祝福」。悪い出来事が結果的に良い方向につながったときに使うイディオムで、日本語の「けがの功名」に近い発想です。","Losing that job was a blessing in disguise — it pushed me to start my own business."],"go wrong":["句動詞","うまくいかない、失敗する","計画・機械・人間関係が「おかしくなる」ときの万能表現。What went wrong?(何がまずかったの?)は原因を尋ねる定番フレーズです。","If anything goes wrong, call me right away."],"for a change":["表現","たまには、いつもと違って","文末に添えて「気分転換に・いつもと逆に」を表すフレーズ。Let's eat out for a change.(たまには外食しよう)のように提案でよく使います。","Why don't we walk to work for a change?"]}},{"id":"b1-clay","level":"B1","title":"Thursday Night Clay","titleJa":"木曜日の陶芸教室","blurb":"仕事に疲れ切った会計士のダニエルが夜の陶芸教室で無口な名手プリヤと出会い、割れてしまった花瓶を金継ぎで直すなかで、友情とゆっくり生きることの大切さを学んでいく成長の物語。","chapters":[{"title":"Don't Fight the Clay","text":"Daniel stared at the lump of wet clay in front of him and wondered, once again, why he was here. His sister had [[talked him into]] joining a pottery class. “You're completely [[burned out]],” she had said. “You need a hobby that has nothing to do with spreadsheets.” He had [[put off]] signing up for weeks, but she kept sending him links until he finally [[gave in]].\n\nSo now, every Thursday evening, instead of answering emails, he sat in a bright studio in East London with seven strangers and a spinning wheel that seemed to hate him.\n\n“Don't fight the clay,” said Rosa, the teacher, walking slowly between the tables. “Work with it. Slow hands, slow breath.”\n\nSlow was not something Daniel was good at. At the office, he was famous for doing everything fast. Here, speed only [[made things worse]]. His first bowl collapsed. His second one flew off the wheel. By week three, he still couldn't [[get the hang of]] centering the clay, and he was ready to [[give up]].\n\nThe only person who never seemed to struggle was the woman at the corner table. Her name was Priya, and her pots rose from the wheel like magic — tall, thin, perfectly even. She rarely spoke to anyone. She arrived exactly [[on time]], worked in silence, and left the moment class ended.\n\n“Don't mind Priya,” whispered Marco, the friendly retiree next to Daniel. “She's been coming for two years. Best hands in the class. Not big on [[small talk]], though.”\n\nThat evening, Daniel's bowl collapsed for the fourth time. He groaned loudly. To his surprise, a quiet voice spoke behind him. “Your elbows. You're holding them in the air, so your hands shake.”\n\nIt was Priya. She didn't smile, but she pressed her own elbows against her body to show him. “Anchor them here. Then the clay can't push you around.”\n\nDaniel tried it. For the first time in three weeks, the clay rose smoothly under his fingers into something that actually looked like a bowl. He turned around to thank her, but she was already back at her table.\n\n“Well, well,” Marco whispered, raising his eyebrows. “Two years, and that's the longest speech I've ever heard from her. What did you do?”\n\nDaniel looked at his small, crooked bowl and, [[against all odds]], felt proud."},{"title":"Cracks","text":"By October, Daniel was surprised to find that Thursday had become his favourite day of the week. His bowls were still crooked, but he had stopped checking his phone during class, and Priya had [[warmed up to]] him, [[little by little]]. It started with short comments about clay, then tea during the break, then real conversations.\n\nOne evening, Rosa clapped her hands for attention. “Big news, everyone. The community centre is holding a winter craft fair, and we've been given a table. Each of you should make one piece for the show. You have six weeks.”\n\nExcited noise filled the studio. Daniel felt a familiar knot of pressure in his stomach — deadlines followed him everywhere, it seemed. But Priya's reaction surprised him more. She [[went pale]] and stared at her hands.\n\n“Not interested in the fair?” Daniel asked her during the break.\n\nShe was quiet for a long moment, and then, unexpectedly, she [[opened up]]. “My mother was a potter, back in Jaipur. She always wanted to see my work in a show. She [[passed away]] two years ago, just before I joined this class. Every time I finish something good, I want to call her. And then I remember.” She shrugged, embarrassed. “So I make pots, and I take them home, and nobody sees them. It's easier that way.”\n\nDaniel didn't know what to say, so he said the true thing. “Well, [[for what it's worth]], I think she'd want people to see them.”\n\nPriya almost smiled. “Maybe.”\n\nOver the next weeks, they worked [[side by side]]. Priya decided to make a tall vase with a pattern her mother had loved, and she [[threw herself into]] the work. Daniel, meanwhile, was making a simple set of teacups, [[one step at a time]]. When his handles fell off, Priya showed him her mother's trick for joining clay. When she doubted her design, he told her honestly which version looked better. They made a good team.\n\nThen, on the last Thursday before the fair, disaster struck. Rosa opened the kiln, and [[her face fell]]. Inside, cracked cleanly in two, lay Priya's vase. Priya took one look at it, grabbed her coat, and walked out into the rain — and Daniel, without stopping to think, ran out after her."},{"title":"The Winter Fair","text":"Daniel [[caught up with]] Priya at the bus stop. She was staring at the wet street, her arms crossed. “Don't,” she said. “Don't tell me it's fine. Six weeks of work, gone.”\n\n“I wasn't going to say that.” He sat down on the cold bench beside her. “I was going to say the fair is in nine days, and I'm not letting you [[miss out on]] it.”\n\n“The vase is in two pieces, Daniel.”\n\n“So we fix it.” He was thinking of something Rosa had once mentioned. “There's a Japanese tradition called kintsugi. You repair broken pottery with gold, and the cracks become part of the design. The break isn't the end of the story. It's the middle.”\n\nPriya was silent for a long time. The rain grew softer. “My mother would have loved that idea,” she said [[at last]], so quietly that he almost missed it.\n\nThey spent the next week repairing the vase after class, staying late while Rosa [[locked up]] around them. Daniel mixed the golden paste; Priya joined the pieces with steady hands. It was slow, careful work, and more than once they were afraid it would never [[come together]]. But night by night, a thin river of gold grew along the crack, and the vase slowly became something new.\n\nOn the day of the fair, the community centre was packed. Daniel's crooked teacups [[sold out]] in an hour — “full of character,” one buyer said, and Marco laughed so hard he nearly [[knocked over]] a shelf. But it was Priya's vase that people kept coming back to. A woman even offered a surprising amount of money for it.\n\nPriya shook her head. “It's not for sale. But thank you — [[you have no idea]] how much that means to me.”\n\nAt the end of the day, Rosa found them packing boxes. “You two have [[come a long way]] this term,” she said. “Same time in January?”\n\nDaniel thought about his life a year ago — the late nights, the endless emails, the feeling that he was always running. “I wouldn't miss it,” he said, and he realized he [[meant every word]].\n\nOutside, Priya held the vase carefully against the winter sky, its golden crack shining. “Same time on Thursday?” she asked.\n\n“Same time on Thursday,” Daniel said. Some things, he had learned, are stronger where they have been broken."}],"g":{"talked him into":["句動詞","彼を説得して〜させた","talk someone into -ing で「(気が進まない人を)説き伏せて〜させる」。反対は talk someone out of -ing(説得してやめさせる)。persuade のカジュアル版です。","My friends talked me into joining the marathon."],"burned out":["形容詞","燃え尽きた、疲れ果てた","働きすぎで心身のエネルギーが切れた状態。be/feel burned out の形で使い、名詞の burnout(燃え尽き症候群)も日常的に使われます。単なる tired より深刻な響きです。","After two years without a holiday, she was completely burned out."],"put off":["句動詞","先延ばしにする","postpone の口語版で、日常会話ではこちらが普通です。put off -ing の形に注意。「気が進まなくてつい延ばす」というニュアンスがよく出ます。","I keep putting off going to the dentist."],"gave in":["句動詞","折れた、根負けした","give in は抵抗や反対をやめて相手に従うこと。give in to temptation(誘惑に負ける)も頻出です。surrender よりずっと日常的な言葉です。","The kids begged for ice cream until I finally gave in."],"made things worse":["表現","事態をさらに悪化させた","make things worse は「良かれと思ったのにかえって悪くする」場面の定番コロケーション。文頭の To make things worse,(さらに悪いことに)という形も便利です。","I tried to apologize, but it only made things worse."],"get the hang of":["表現","コツをつかむ","練習を重ねて「感覚がわかってくる」ときの口語イディオムで、get the hang of it の形が最頻出。learn より「体で覚える」ニュアンスです。","Driving is scary at first, but you'll soon get the hang of it."],"give up":["句動詞","あきらめる、やめる","最重要句動詞のひとつ。give up -ing(〜するのをやめる)、give up on someone(人に見切りをつける)など、形のバリエーションもチェックしましょう。","Don't give up — you're almost there!"],"on time":["表現","時間どおりに","「定刻に」の意味で、in time(間に合って)との違いに注意。The train arrived on time.(定刻に到着)、in time for dinner(夕食に間に合って)と使い分けます。","He is never late — he always arrives exactly on time."],"small talk":["名詞","世間話、雑談","天気や週末の予定など、場をなごませるための軽い会話のこと。make small talk(世間話をする)というコロケーションで覚えるのがおすすめです。","I'm not very good at making small talk at parties."],"against all odds":["表現","あらゆる予想に反して、困難をものともせず","odds は「見込み・勝算」。成功しそうにない状況で何かを成し遂げたときに使う、少しドラマチックな表現です。","Against all odds, the small team won the championship."],"warmed up to":["句動詞","(人に)だんだん打ち解けた","warm up to someone は、最初は距離のあった相手を「じわじわ好きになる・心を許す」こと。時間をかけた変化を表すのがポイントです。","It took a while, but the cat finally warmed up to me."],"little by little":["副詞","少しずつ","gradually の口語版で、繰り返しのリズムが「一歩一歩」という感じを出します。bit by bit もほぼ同じ意味で使えます。","Little by little, my English is getting better."],"went pale":["表現","(顔が)青ざめた","go + 形容詞で「〜の状態になる」を表す典型例。ショックや恐怖で血の気が引く場面の定番コロケーションです。go red(赤面する)もセットで覚えましょう。","He went pale when he saw the phone bill."],"opened up":["句動詞","心を開いて打ち明けた","open up (to someone) で、普段は話さない気持ちや事情を「思い切って話す」こと。悩み相談や人と親しくなる場面で頻出です。","She finally opened up to me about her problems at work."],"passed away":["句動詞","亡くなった","die の遠回しで丁寧な言い方。日本語の「亡くなる」に相当し、会話でも書き言葉でも広く使われます。基本的に人に対して使います。","My grandfather passed away last spring."],"for what it's worth":["表現","参考までに言うと、役に立つかわからないけれど","自分の意見を控えめに差し出すときの前置き。「価値があるかわからないが」と謙遜しつつ、実は言いたいことを伝える便利な口語表現です。","For what it's worth, I think you made the right choice."],"side by side":["副詞","並んで、隣り合って","物理的に「横に並んで」のほか、work side by side(力を合わせて働く)のように協力のニュアンスでもよく使います。","The two friends walked side by side along the beach."],"threw herself into":["表現","〜に全力で打ち込んだ","throw oneself into 〜 は「身を投げ出すように没頭する」こと。仕事・趣味・勉強への熱中を生き生きと表せる表現です。","After the breakup, he threw himself into his studies."],"one step at a time":["表現","一歩ずつ、焦らずに","大きな課題を前にした人への励ましの定番フレーズ。take it one step at a time(一つずつやっていこう)の形でもよく使います。","Recovery takes time — just take it one step at a time."],"her face fell":["表現","彼女の表情がさっと曇った","someone's face fell は、期待が外れてがっかりした表情の変化を一言で表すイディオム。落胆が「顔に出る」瞬間の描写にぴったりです。","His face fell when he heard the trip was canceled."],"caught up with":["句動詞","追いついた","catch up with は「(先に行った人に)追いつく」のほか、「久しぶりに会って近況を話す」の意味でも超頻出。Let's catch up soon! はお誘いの定番です。","Run ahead — I'll catch up with you later."],"miss out on":["句動詞","(チャンスや楽しみを)逃す","miss out on 〜 は「参加しそこねて損をする」ニュアンス。単なる miss(乗り遅れる・見逃す)より「もったいない!」という気持ちがこもります。","I don't want to miss out on the early discount."],"at last":["副詞","ついに、ようやく","長く待った末に実現したときの表現で、安堵や感慨がこもります。finally よりやや書き言葉寄りで、感情の重みが強めです。","At last, the rain stopped and the sun came out."],"locked up":["句動詞","戸締まりをした","lock up は店や家の「鍵を全部かけて閉める」こと。閉店作業や帰宅前の戸締まりの場面で使う、生活感のある句動詞です。","Can you lock up when you leave the office tonight?"],"come together":["句動詞","(計画・作品が)形になる、うまくまとまる","ばらばらだった要素が「ひとつにまとまる」こと。It's all coming together.(全部うまく回り始めた)のように進行形で使うことも多いです。","After weeks of practice, the show finally came together."],"sold out":["句動詞","売り切れた","sell out / be sold out のどちらの形でも使えます。チケット・商品・公演など幅広く使え、店頭の掲示 SOLD OUT でもおなじみです。","The concert tickets sold out in ten minutes."],"knocked over":["句動詞","(物を)倒した、ひっくり返した","knock over は、ぶつかって物を倒してしまうこと。うっかりコップを倒す場面などで頻出です。knock down(建物を取り壊す)との違いにも注意。","The cat knocked over a vase on the shelf."],"you have no idea":["表現","あなたには想像もつかないでしょう","感謝や苦労の大きさを強調する口語表現。You have no idea how much/hard... の形で「どれほど〜か分からないでしょう」と強い気持ちを込めます。","You have no idea how happy your message made me."],"come a long way":["表現","大きく進歩した、見違えるほど成長した","「長い道のりを歩んできた」が比喩になり、以前と比べた成長をほめる表現に。You've come a long way. は先生やコーチの定番のほめ言葉です。","Your Japanese has come a long way since last year."],"meant every word":["表現","一言一句本気で言った","mean every word (of it) で「お世辞や冗談ではなく心からの言葉だ」と強調します。I meant every word I said. のように使います。","When I said I was proud of you, I meant every word."]}},{"id":"b2-hours","level":"B2","title":"The Hour Library","titleJa":"時間の図書館","blurb":"使われなかった「時間」を貸し出す不思議な図書館に通いはじめた校正者マーラが、26年前に自分が手放したある一時間とついに向き合う物語。","chapters":[{"title":"The Shop That Wasn't There Yesterday","text":"Mara first noticed the shop on a Tuesday morning, on a street she had walked down every day for six years. It stood between the bakery and the dry cleaner's, narrow and dignified, and she was absolutely certain it had appeared [[out of the blue]]. The sign above the door said, in modest gold letters, THE HOUR LIBRARY.\n\nShe stopped. She was, as usual, [[pressed for time]] — she worked as a proofreader at a legal firm, and her mornings were a small, losing war against the clock — but the window display made her hesitate. There were no books in it. Instead, rows of glass jars stood on velvet cushions, each labelled in careful handwriting: “A slow breakfast, June 2003.” “Forty minutes of not worrying, owner unknown.” “One hour by the sea, barely used.”\n\nShe pushed the door open [[on a whim]].\n\nInside, the shop smelled of rain and old paper. A tall woman with silver glasses looked up from a ledger and smiled as though Mara were expected.\n\n“First visit?”\n\n“I think so. What exactly do you lend here?”\n\n“Hours,” the woman said, as calmly as if she were describing umbrellas. “People donate time they never used — a cancelled meeting, an afternoon they slept through, a summer evening they spent indoors. We catalogue the hours, and members may borrow them. One at a time, and returned in good condition.”\n\nMara [[raised an eyebrow]]. In her professional experience, anything that sounded [[too good to be true]] generally was, and she said so.\n\nThe librarian looked pleased rather than offended. “A healthy attitude. Do read the [[fine print]] before you sign.” She slid a membership card across the counter. On the back, in tiny letters, were three rules. Borrowed hours must be lived, not stored. An hour returned late grows heavier. And — this line was underlined twice — the library may recall what is owed.\n\nMara, who corrected other people's sentences for a living, appreciated a document that said precisely what it meant. Even so, she was [[taken aback]] by how quickly her own hand reached for the pen.\n\nShe spent a long while [[browsing]] the shelves, reading labels the way other people read menus. In the end, one jar seemed to choose her. The handwriting on it was rounder than the rest, almost childish: “A rainy Sunday afternoon, 1987. Nothing happens. It is wonderful.”\n\n“That one is popular,” the librarian said softly, wrapping the jar in brown paper. “People are forever giving away their quiet hours. Later, of course, those are the ones they miss.”\n\nAt the door, Mara paused, suddenly full of [[second thoughts]]. “And if I break it somehow? The hour, I mean.”\n\nThe librarian's smile did not [[waver]]. “You cannot break an hour, dear. Though an hour, if you are careless with it, can quietly break something in you.”\n\nMara hurried on to work, forty minutes late and strangely light, with somebody else's Sunday wrapped in brown paper in her handbag."},{"title":"Borrowed Weather","text":"That evening, following the instructions on the label, Mara sat in her armchair, unscrewed the lid, and closed her eyes.\n\nThe hour arrived like weather. Rain she had never heard drummed on a roof she had never lived under. She was — and at the same time was not — a child lying on a warm carpet in 1987, watching raindrops race one another down a window while a radio murmured in another room. Nobody wanted anything from her. Nothing needed checking or correcting. The minutes did not march the way her own minutes marched; they [[strolled]].\n\nWhen it ended, she sat in the dark for a long time, letting the feeling [[sink in]]. She could not remember ever having rested like that.\n\nShe went back within the week, and [[before long]] she had [[got into the habit of]] calling at the library every Tuesday and Friday. She borrowed an hour of a stranger's courage before her annual review and heard her own voice come out steady, even amused. She borrowed an hour from somebody's grandmother's kitchen and wept, pleasantly, into a cup of tea that did not exist. On those days the city looked sharper and kinder, and her colleagues remarked that she was becoming almost cheerful.\n\nThe trouble was everything in between. Each borrowed hour would [[wear off]] by morning, the way perfume does, and her own unborrowed time had begun to feel thin — grey and weightless, like a photocopy of a photocopy. Afternoons that had once been merely dull now felt strangely [[hollow]]. She had always [[taken for granted]] that her time, whatever its faults, was at least hers; now she caught herself hurrying through it, impatient for the next jar. She could not quite [[put her finger on]] when the change had begun. Only that it had.\n\nEventually she mentioned this to the librarian, choosing her words with care.\n\n“Ah,” said the librarian, closing her ledger. “Yes. Every member learns this sooner or later. Borrowed hours feel vivid because somebody once lived them completely, with both hands. Your own hours will stay pale for exactly as long as you spend them waiting for better ones.” It was gently said, but it [[stung]], the way accurate things do. Mara opened her mouth to argue, then closed it again, because [[deep down]] she knew the woman was right.\n\n“Before you go,” the librarian added, turning the ledger around so that Mara could read it, “there is the small matter of your account. One item, twenty-six years [[overdue]].”\n\nMara read the entry twice. Donated on the twelfth of August, by M. Okafor, aged ten. The label, copied out in the margin, was in her own childhood handwriting: “The last hour of the summer holidays. Please take it. I don't want to be there when it ends.”\n\n“We need the shelf space,” the librarian said, not unkindly, setting a small dusty jar on the counter. “Take it home, Mara. It has waited for you long enough.”"},{"title":"The Twelfth of August","text":"The jar sat on her kitchen table for three days before she [[plucked up the courage]] to open it.\n\nShe remembered that summer well enough, once she stopped pretending not to. She was ten. It was the year her father moved out, and he had chosen the last day of the school holidays to say goodbye, perhaps imagining that a tidy ending would hurt less. Ten-year-old Mara, sitting on the stairs while the clock crawled towards six, had wished with her whole body not to feel the hour that was coming. Apparently, somewhere between the wishing and the crying, she had found the little shop and handed that hour over the counter.\n\nIt explained a great deal, [[in hindsight]] — why every borrowed hour since had felt like standing in someone else's warm house, and why her own rooms had never felt entirely lived in.\n\nShe opened the jar at six o'clock precisely, [[for old times' sake]].\n\nThe hour was not what she had feared. Yes, there was the suitcase in the hallway, her father's aftershave, the unbearable politeness of adults pretending everything was fine. But there was also this, which her ten-year-old self had been too frightened to stay and hear: her father kneeling on the doormat, holding her shoulders, saying, “None of this is because of you. Not one minute of it is your fault.” The sentence had been sitting in the jar for twenty-six years, waiting to be heard.\n\nWhen it was over, Mara cried the way people cry when something is finally finished rather than freshly broken — a slow, [[bittersweet]], unhurried crying — and afterwards she washed her face and made toast, and the toast was extraordinary.\n\nShe returned to the library the following Tuesday to give back the empty jar and to close her membership, politely but [[for good]]. The librarian nodded as though members announced this every day, which perhaps they did.\n\n“Most people assume this place is about borrowing,” the old woman said, stamping the card one final time. “It has only ever been about returning. It simply [[turns out]] that people take years to come back for themselves.”\n\nOutside, the street was ordinary and astonishing. The bakery smelled of cinnamon; the pigeons were holding their usual noisy parliament. Mara stood on the pavement entirely [[at ease]], doing absolutely nothing useful, and let a whole unlabelled hour of her own go by. It was not vivid, the way the borrowed ones had been. It was better. It was hers, and there were more where it came from.\n\nWhen she passed the corner a month later, the shop had [[vanished into thin air]], leaving the bakery and the dry cleaner's standing shoulder to shoulder as though nothing had ever stood between them. Mara smiled and checked her watch — not to see how little time she had left, but to admire how much — and walked on slowly, quite determined to [[make the most of]] every unremarkable minute."}],"g":{"out of the blue":["表現","突然、何の前触れもなく","青空から突然雷が落ちるイメージ（a bolt from the blue）に由来。予想もしていなかった出来事に使い、suddenlyよりも「意外性」への驚きが強く響く口語表現です。","She called me out of the blue after ten years."],"pressed for time":["表現","時間に追われて","be pressed for time で「時間が足りず切羽詰まっている」。pressed for money（お金に困って）のように応用も可能。busyよりも「余裕のなさ」が際立ちます。","Can we talk later? I'm a bit pressed for time."],"on a whim":["表現","思いつきで、気まぐれに","計画も深い理由もなく「ふと」行動する様子。buy something on a whim（衝動買いする）が定番のコロケーションで、軽い自嘲を込めて使われることも多い表現です。","We booked the trip to Lisbon on a whim."],"raised an eyebrow":["表現","眉を上げた（疑い・驚きを示した）","言葉に出さずに疑念や軽い驚きを伝えるしぐさの描写。raise eyebrows と複数形で使うと「世間の物議をかもす」という意味に変わります。","He raised an eyebrow when I mentioned the price."],"too good to be true":["表現","話がうますぎる","「本当なら出来すぎ＝何か裏があるはず」という警戒を表す決まり文句。If it sounds too good to be true, it probably is. ということわざ的な使い方が有名です。","The job offer seemed too good to be true."],"fine print":["名詞","（契約書などの）細かい注意書き","契約書の隅に小さな字で書かれた不利な条件のこと。read the fine print で「細部まで必ず確認する」。イギリスでは the small print とも言います。","Always read the fine print before signing a contract."],"taken aback":["表現","面食らって、不意を突かれて","be taken aback で「驚いて一瞬言葉を失う」。帆船が突風で押し戻される様子が語源で、surprisedより「虚を突かれた」感覚が強い表現です。","I was taken aback by her sudden question."],"browsing":["動詞","（買う気なく）見て回ること","店で目的なく商品を眺めたり、本を拾い読みしたりすること。店員に声をかけられたときの Just browsing.（見ているだけです）は買い物の定番フレーズです。","I spent the afternoon browsing in the bookshop."],"second thoughts":["名詞","ためらい、考え直し","have second thoughts で「一度決めた後に迷いが生じる」。文頭の On second thoughts,（やっぱり）は直前の発言を訂正する自然な口語表現になります。","I'm having second thoughts about selling the car."],"waver":["動詞","揺らぐ、ためらう","炎や声が「揺れる」が原義で、決心・笑顔・声が一瞬不安定になることを表します。didn't waver は「まったく動じなかった」という強い描写です。","Her determination never wavered, even in difficult times."],"strolled":["動詞","ぶらぶら歩いた","stroll は急ぎも目的もない、のんびりした歩き方。walk が中立的なのに対し「余裕と心地よさ」がにじみます。本文では時間がゆったり流れる比喩として使われています。","We strolled along the beach at sunset."],"sink in":["句動詞","（実感として）じわじわ理解される","知らせや出来事の重みが時間をかけて心に染み込むこと。The news hasn't sunk in yet.（まだ実感がない）のように、主語が「事実・知らせ」側になる点が特徴です。","It took a while for the news to sink in."],"before long":["表現","まもなく、ほどなくして","soon のやや文語的な言い換えで、物語の展開をつなぐのに便利。語順が逆の long before（〜よりずっと前）とは意味が異なるので注意しましょう。","Before long, the garden was full of flowers."],"got into the habit of":["表現","〜する習慣がついた","get into the habit of -ing で「いつの間にか習慣になる」。やめる場合は break the habit。make ではなく get を使うのが自然な英語のポイントです。","I got into the habit of walking to work."],"wear off":["句動詞","（効果・感覚が）徐々に消える","薬の効き目、興奮、目新しさなどが「切れていく」こと。The novelty wore off.（新鮮味が薄れた）は定番コロケーション。「徐々に」がこの句動詞の核心です。","The painkiller started to wear off after two hours."],"hollow":["形容詞","空虚な、うつろな","「中が空洞の」が原義で、感情の「むなしさ」にも広がります。hollow laugh（乾いた笑い）、hollow victory（むなしい勝利）など、外見は普通でも中身が空っぽな感じを表します。","After everyone left, the house felt strangely hollow."],"taken for granted":["表現","当然のものと見なして","take ~ for granted は「あって当たり前だと思い、ありがたみを忘れる」。人にも使え、feel taken for granted は「ないがしろにされている」という不満の定番表現です。","We often take clean water for granted."],"put her finger on":["表現","（原因を）的確に指摘する","can't put my finger on it（何かが変だが、うまく言えない）と、ほぼ否定文で使うのが特徴。違和感の正体を「指でぴたりと押さえる」イメージです。","There's something odd about this room, but I can't put my finger on it."],"stung":["動詞","（心に）ちくりと刺さった","sting は蜂などが「刺す」が原義。的を射た批判や真実が一瞬鋭く心を突くときに使い、hurt よりも「鋭く短い痛み」を感じさせる語です。","His criticism stung, but it was fair."],"deep down":["副詞","心の奥底では","表向きの言動とは裏腹の本心を語る表現。Deep down, I knew...（本当は分かっていた）は、自分の気持ちを認める場面の定番の型です。","Deep down, she knew he was right."],"overdue":["形容詞","期限を過ぎた","図書館の延滞本や未払いの請求書に使う語。long overdue は「とっくになされているべきだった」の意で、apology や change とよく結びつきます。","This library book is two weeks overdue."],"plucked up the courage":["表現","勇気を振り絞った","pluck は「ぐいと引き抜く」。心の奥にしまい込んだ勇気を引っ張り出すイメージで、告白や苦手なお願いなど「ためらいの末の一歩」に使います。","He finally plucked up the courage to ask her out."],"in hindsight":["表現","今にして思えば","hindsight は「後知恵」。過去を振り返って「ああすればよかった」と語るときの表現で、with hindsight とも言います。対義語は foresight（先見の明）。","In hindsight, I should have taken that job."],"for old times' sake":["表現","昔のよしみで、懐かしさから","昔を懐かしんで何かをするときの決まり文句。Let's have a drink for old times' sake.（昔のよしみで一杯どう？）のように、再会の場面で活躍します。","We visited our old school for old times' sake."],"bittersweet":["形容詞","ほろ苦い、うれしくも切ない","喜びと悲しみが同居する感情を一語で表せる形容詞。卒業や別れ、思い出と相性がよく、bittersweet memories は定番コロケーションです。","Graduation day was a bittersweet occasion."],"for good":["表現","永久に、これを最後に","forever の口語的な言い換えで、「もう元には戻らない」という区切りの感覚が強い表現。leave for good（完全に去る）、quit for good（きっぱりやめる）など。","She left her hometown for good."],"turns out":["句動詞","結局〜だと分かる","It turns out (that)... で「ふたを開けてみれば〜だった」。予想と違う事実が判明したときの超頻出表現。挿入句 as it turns out（結果的には）も便利です。","It turns out we went to the same school."],"at ease":["表現","くつろいで、気楽に","緊張のない安らいだ状態。put someone at ease（人を安心させる）は面接や初対面の描写で頻出。逆に ill at ease なら「落ち着かない」です。","The doctor's friendly smile put me at ease."],"vanished into thin air":["表現","跡形もなく消えた","「薄い空気の中へ消える」＝説明がつかないほど完全に消えること。disappear の強調版で、不思議な消失や行方不明の描写にぴったりの表現です。","My keys seem to have vanished into thin air."],"make the most of":["表現","〜を最大限に活用する","限られた時間や機会を「めいっぱい味わい尽くす」。make the best of が「悪条件の中で何とかやる」なのに対し、こちらは好機を楽しむ前向きな表現です。","Let's make the most of this sunny weekend."]}},{"id":"b2-recipe","level":"B2","title":"The Recipe Box","titleJa":"レシピの箱","blurb":"祖母の家の片付けで見つかった「作られなかったウェディングケーキ」のレシピカードが、34年間すれ違ってきた母と祖母の心を静かに解きほぐしていく家族の物語。","chapters":[{"title":"The House on Alder Street","text":"The house on Alder Street had to be emptied by Sunday, and it was already Thursday.\n\nHannah had taken three days off work to help her mother [[clear out]] sixty years of her grandmother's life: the good china nobody had ever been allowed to use, drawers full of rubber bands and dead batteries, a wardrobe of coats smelling of lavender and, faintly, of Grandpa Joe's pipe. Grandma Miriam herself had moved into Fernside the week before — “a residence, not a home; there is a difference,” she had announced — and had refused, absolutely, to help decide what should be kept.\n\n“She won't even discuss the house,” Ruth said, taping a box shut with considerably more force than the box required. “Eighty-eight years old and still the most stubborn woman in the Northern Hemisphere,” she added [[under her breath]].\n\nHannah [[bit her tongue]]. Privately she thought that stubbornness [[ran in the family]] the way brown eyes did, but saying so to her mother, on day three, over a mountain of bubble wrap, seemed unwise.\n\nHer mother and grandmother had never exactly quarrelled — quarrelling would have required conversation. Instead, for as long as Hannah could remember, the two women had been scrupulously polite to each other, exchanging birthday cards and remarks about the weather, while some old, unnamed [[grievance]] sat between them at every family dinner like [[the elephant in the room]]. Whenever Hannah asked about it, both of them would become suddenly fascinated by whatever was outside the nearest window.\n\nBy silent agreement they had [[put off]] the kitchen until last, because the kitchen was the most Miriam room in the house. Every dented pot had an opinion. Hannah spent an hour wrapping mixing bowls in newspaper, and then, kneeling in front of the deepest cupboard, behind a battalion of preserving jars, she [[stumbled upon]] a tin box with roses painted on the lid, their colours [[faded]] almost to grey.\n\nInside were recipe cards, dozens of them, all in her grandmother's upright handwriting. But these were not ordinary recipes; the margins were full of notes. “Joe's favourite — less salt after 1971, doctor's orders.” “For sad Tuesdays.” “Double this if the neighbours are coming; halve it if it's the Hendersons.” Hannah sat back on her heels and read on, half laughing. It was like discovering that her quiet, formal grandmother had kept a diary all her life and disguised it as dinner.\n\nNear the back of the box, alone in a paper envelope, she found one last card. “Orange and Almond Cake — for Ruth's wedding day.” And underneath, in different ink, clearly added years later, four small words that made Hannah go very still: “Never made. My fault.”\n\n“Mum,” she called, before she could think better of it.\n\nRuth appeared in the doorway, a roll of tape still in one hand, and Hannah watched her mother's face do something complicated the moment she saw the tin.\n\n“Where,” Ruth said quietly, “did you find that?”"},{"title":"Visiting Hours","text":"Ruth would say nothing that evening beyond “it's ancient history,” so on Saturday morning Hannah drove to Fernside alone, the recipe card in her coat pocket.\n\nShe found her grandmother in the garden room, sitting very upright, doing the crossword in ink as usual. Hannah decided not to [[beat around the bush]]. She laid the card on the table between them.\n\nMiriam looked at it for a long moment. Behind her glasses, something moved, and was mastered.\n\n“You've been through my kitchen, then,” she said.\n\n“Somebody had to, Grandma.”\n\n“Hm.” Miriam picked up the card, and her thumb travelled over the writing as if checking that it was real. “I bought the oranges,” she said at last. “I had done three practice bakes. You couldn't buy ground almonds fine enough in those days, so I ground them by hand, with Joe's coffee grinder. And then your mother and I had a difference of opinion, and I never made it.” Her voice [[trailed off]].\n\n“What kind of difference?”\n\n“The permanent kind, apparently.” Miriam [[fiddled with]] the top button of her cardigan. “Your father was twenty-four and played the guitar for a living, and I informed your mother — at some volume, I'm afraid — that she was throwing her future away on a man with no prospects. She informed me that in that case I could keep my cake. We were both,” she added drily, “extremely eloquent.”\n\nHannah tried to picture it: her calm, ironic father as a dangerous young man. “But you went to the wedding?”\n\n“I did not. I claimed my hip was playing up. Everyone understood the truth perfectly, which is the worst kind of lie. Your grandfather went, of course, and [[gave her away]], and by every account it was a lovely wedding.” She aligned the card precisely with the edge of the table. “Afterwards, one week became one year. Your mother believes I [[hold a grudge]]. The truth is less flattering. Every single day I meant to [[swallow my pride]] and telephone, and every single day I found a reason not to. Do that for thirty-four years, Hannah, and it stops looking like anger. It simply becomes the arrangement.”\n\n“Grandma, most people would say it's all [[water under the bridge]] by now.”\n\n“Most people would be wrong,” said Miriam crisply. “The water is exactly where it always was. And here is the joke, if you [[look back on]] the whole affair: your father turned out to be the best of the lot of us. Thirty-four years, and he still makes her laugh. I was wrong by every measurement there is.”\n\nShe delivered all this in a flat, [[matter-of-fact]] voice, but her hands were not quite steady, and Hannah, watching her, found herself unexpectedly [[choked up]]. This had never been stubbornness. It was shame, wearing stubbornness like a coat.\n\nAnd somewhere on the drive home, [[it dawned on]] Hannah exactly what she was going to do about it.\n\nShe stopped at the supermarket and bought oranges."},{"title":"Orange and Almond","text":"Persuading Ruth took most of Sunday.\n\n“Absolutely not,” her mother said first. Then, “She wouldn't want it.” Then, “I don't even like almonds,” a lie so feeble they both ignored it. Hannah simply put the recipe card on the kitchen counter and waited. Eventually Ruth picked it up, read her own mother's handwriting — for Ruth's wedding day, never made, my fault — and went to the cupboard for the scales without another word. The way she set them down [[spoke volumes]].\n\nThey made the cake [[from scratch]] that evening, from a recipe older than Hannah. Ruth [[rolled up her sleeves]] and ground the almonds; Hannah zested oranges until the whole kitchen smelled like a Mediterranean holiday. The first attempt was a catastrophe — they misread “slow oven” and produced a black, [[lopsided]] object that rang like a bell when tapped. There was a horrified silence — then, for the first time that week, they both [[burst out laughing]], until they had to sit down on the kitchen floor.\n\n“Your grandmother, [[for the record]], would say the oven was at fault,” Ruth gasped, wiping her eyes. “In sixty years that woman has never once blamed an ingredient.”\n\nThe second cake rose the way cakes rise in picture books.\n\nThey carried it to Fernside the next afternoon under a tea towel, like smugglers. Miriam was in the garden room, and Hannah watched her understand three things in a single second: what the cake was, who had made it, and what it was for. For a moment she looked [[on the verge of tears]] — then she remembered herself.\n\n“Well,” she said. “Sit down, both of you. I will not eat standing up like a horse.”\n\nShe took one small forkful and closed her eyes. The silence stretched.\n\n“Too much sugar,” she pronounced at last. “Exactly as the recipe says. It's perfect, Ruth.”\n\n“Hannah did most of it,” said Ruth.\n\n“Hannah cannot bake to save her life; she takes after Joe. You did this.” Miriam set down her fork, and when she spoke again her voice was careful, like someone crossing ice. “I am thirty-four years late in saying so, but I was wrong about David. Wrong about the wedding. Wrong to let one loud evening cost me a daughter.”\n\nIt was not an easy speech, and nobody pretended it settled everything; no single cake can [[make amends]] for three decades. But Ruth reached across the table and took her mother's hand, and a [[tentative]] something — not quite peace, but its cousin — pulled up a chair and sat down with them.\n\nBefore they left, Miriam asked for a pen. On a fresh card, in her upright hand, she wrote: “Orange and Almond Cake — for Ruth. Made at last, thirty-four years late. Serve with an apology; serves everyone.” She placed it in the tin, closed the lid, and [[handed it down]] to Hannah across the table.\n\n“Your kitchen next,” she said. “And Hannah — do not lose the box.”"}],"g":{"clear out":["句動詞","（場所を）片付ける、空にする","部屋や引き出しから中身をすべて出して不要品を処分すること。clean out もほぼ同義。なお命令形の Clear out! は「出ていけ」という乱暴な意味になるので注意。","I need to clear out the garage this weekend."],"under her breath":["表現","小声で、ぼそっと","相手に聞こえないように（あるいは聞こえても構わない体で）つぶやくこと。mutter under one's breath の形で、不満や悪態の描写に頻出します。","He swore under his breath when he missed the train."],"bit her tongue":["表現","言いたいことをこらえた","文字どおり「舌を噛む」＝口から出かかった言葉を飲み込むこと。hold one's tongue も同義ですが、bite のほうが「言いたいのに我慢する」痛みが伝わります。","I bit my tongue instead of arguing with my boss."],"ran in the family":["表現","家系に代々伝わる、血筋である","才能・体質・性格などが「一族に流れている」こと。現在形の runs in the family も頻出。長所だけでなく、頑固さなどの欠点に冗談めかして使うのも定番です。","Good eyesight runs in the family."],"grievance":["名詞","不満、恨みの種","不当に扱われたという（しばしば長年の）不満。air one's grievances（不満をぶちまける）、nurse a grievance（恨みを抱き続ける）が代表的なコロケーション。complaint よりフォーマルで根が深い語です。","Employees can file a grievance with the HR department."],"the elephant in the room":["表現","誰もが気づいているのに触れない問題","部屋に象がいれば全員に見えているのに誰も口にしない、という比喩。気まずい重大事を指し、address the elephant in the room（あえて切り込む）の形でも使います。","Nobody mentioned the divorce; it was the elephant in the room."],"put off":["句動詞","先延ばしにする","postpone の口語版。後ろに動名詞が続く put off going の形がポイント。なお put someone off だと「人をうんざりさせる」という別の意味になります。","Don't put off seeing the dentist."],"stumbled upon":["句動詞","偶然見つけた","stumble は「つまずく」。歩いていてつまずくように、探してもいないものに出くわすこと。come across と同義ですが、発見の「思いがけなさ」がより強く出ます。","I stumbled upon a lovely café in the back streets."],"faded":["形容詞","色あせた","日光や年月で色や記憶が薄れた状態。faded jeans、faded photograph が定番コロケーション。動詞の fade away は「（音や記憶が）徐々に消えていく」です。","She kept a faded photograph of her parents."],"beat around the bush":["表現","遠回しに言う、核心を避ける","茂みの周りを叩いて獲物を追い出す狩猟が語源。Stop beating around the bush.（回りくどい言い方はやめて）と、否定・命令形で使われることが圧倒的に多い表現です。","Stop beating around the bush and tell me what you want."],"trailed off":["句動詞","（声が）尻すぼみに途切れた","言いかけた言葉が次第に小さくなって消えること。Her voice trailed off. は、続きを口にできない感情——ためらいや悲しみ——を示す小説の定番描写です。","His voice trailed off as he saw her expression."],"fiddled with":["句動詞","（手持ち無沙汰に）いじった","緊張や気まずさから、ボタンやペンなどを無意識に触り続けること。play with より「落ち着きのなさ」が出ます。Stop fiddling with your phone. のようにも使えます。","She fiddled with her pen all through the interview."],"gave her away":["句動詞","（結婚式で）新婦を新郎に引き渡した","欧米の結婚式で父親などが新婦とバージンロードを歩き、新郎に託す役割のこと。文脈がなければ「ただで譲る」「秘密を漏らす」の意味にもなる多義表現です。","Her grandfather gave her away at the wedding."],"hold a grudge":["表現","恨みを抱き続ける","grudge は「根に持つ気持ち」。hold/bear a grudge against someone の形で、一時の怒りではなく「ずっと許していない」状態を表します。","He's not the type to hold a grudge."],"swallow my pride":["表現","プライドを捨てて頭を下げる","誇りを「飲み込んで」、謝罪や依頼など本当はしたくないことをすること。苦いものを無理に飲み下す身体感覚が、悔しさをよく伝える表現です。","I swallowed my pride and asked my brother for a loan."],"water under the bridge":["表現","もう過ぎたこと、済んだこと","橋の下を流れ去った水のように「終わったことは変えられないし、もうこだわらない」の意。It's all water under the bridge. と和解の場面でよく使われます。","We had our differences, but that's all water under the bridge now."],"look back on":["句動詞","〜を振り返る","過去の出来事や時代を思い返すこと。look back on my school days のように、目的語には「期間・経験」が来ます。回想の語りを始める合図としても便利です。","I look back on those years with great fondness."],"matter-of-fact":["形容詞","淡々とした、感情を交えない","事実だけを平板に述べる話し方や態度。つらい内容をあえて matter-of-fact に語らせることで、抑え込んだ感情を逆に際立たせる、文学でも定番の技法です。","She described the accident in a matter-of-fact tone."],"choked up":["表現","（感極まって）声を詰まらせた","get/be choked up で、涙で喉が詰まって言葉が出ない状態。泣く一歩手前の「こみ上げる」段階を表せる便利な表現で、スピーチや再会の場面に頻出します。","I got choked up during the farewell speech."],"it dawned on":["表現","（真実に）はっと思い至った","dawn は「夜明け」。It dawned on me that... で、事実が朝日のようにじわりと差し込み「ようやく分かった」ことを表します。realize より気づきの瞬間が演出される表現です。","It suddenly dawned on me that I had met him before."],"spoke volumes":["表現","多くを物語った","volumes は「何巻もの本」。言葉にしなくても、表情やしぐさが本何冊分もの意味を雄弁に伝えること。Her silence spoke volumes.（沈黙がすべてを物語った）が典型例です。","The look on his face spoke volumes."],"from scratch":["表現","一から、ゼロから","scratch は競走のスタートライン。市販品や出来合いに頼らず最初から作ることで、bake from scratch、start from scratch（ゼロからやり直す）が定番です。","He built the whole business from scratch."],"rolled up her sleeves":["表現","本腰を入れて取りかかった","袖をまくる動作から、「さあやるぞ」と実作業に乗り出すこと。文字どおりの動作と比喩の両方で使える、やる気を示す定番表現です。","It's time to roll up our sleeves and get to work."],"lopsided":["形容詞","傾いた、不格好にゆがんだ","左右非対称でバランスの悪い様子。lopsided cake（傾いたケーキ）や lopsided grin（片側だけ上がった笑み）など、どこか憎めない不格好さに使われます。","The old shed had a lopsided roof."],"burst out laughing":["表現","思わず吹き出した","burst out + -ing で感情が「爆発して」抑えられない様子。burst out crying（わっと泣き出す）とセットで覚えたい表現。start laughing より突発性が強く出ます。","Everyone burst out laughing at his joke."],"for the record":["表現","念のため言っておくと","もとは「記録に残すために」という法廷や会議の言い回し。会話では「一応はっきりさせておくけど」と、軽い主張や訂正の前置きとして使われます。","For the record, I never agreed to this plan."],"on the verge of tears":["表現","今にも泣きだしそうで","verge は「縁、瀬戸際」。on the verge of + 名詞/-ing で「まさに〜寸前」。on the verge of giving up（諦める寸前）など、感情や状況の限界描写に頻出します。","She was on the verge of tears during the interview."],"make amends":["表現","償いをする、埋め合わせをする","過去の過ちを行動で償うこと。make amends for（〜の償いを）/ to（人に）の形。apologize が言葉による謝罪なのに対し、amends は「行動による回復」まで含みます。","He tried to make amends for his mistake."],"tentative":["形容詞","ためらいがちな、仮の","自信がなく手探りな様子（a tentative smile）と「暫定的な」（a tentative plan）の両方で使える重要語。「まだ確定していない不安定さ」が核のイメージです。","She gave a tentative knock on the door."],"handed it down":["句動詞","（次の世代に）それを譲り渡した","hand down は家宝・伝統・知恵などを上の世代から下の世代へ渡すこと。名詞形の hand-me-down は「お下がりの服」という意味になります。","This watch was handed down from my grandfather."]}},{"id":"c1-tideline","level":"C1","title":"The Tideline","titleJa":"潮の引いたあとに","blurb":"海に呑まれてゆく故郷の村へ五十年ぶりに戻った老地図製作者が、浜辺の「博物館」を営む少年と出会い、消えた通りをもう一度紙の上へ呼び戻す物語。","chapters":[{"title":"The House at Low Water","text":"Ruth Calloway had spent forty years drawing coastlines for a living, and she knew better than most that a map is only ever a photograph of an argument — an argument between land and water which the water, given enough time, invariably wins. Even so, when the bus set her down above Aldwick on a cold, bright morning in late October, she was unprepared for how much the sea had taken. The lane she used to run along as a girl now ended in mid-air, its tarmac snapped off clean like a biscuit, and on the beach forty feet below lay a scatter of bricks that had once been somebody's kitchen.\n\nShe stood at the rope barrier for a long while to [[take stock of]] what remained. The church still held the clifftop, [[weather-beaten]] and patient, its flint tower the same grey as the sky. The pub had survived, and the post office, and the coastguard cottages with their brave painted doors. But the row of fishermen's houses where she had been born — houses that [[in living memory]] had stood a comfortable quarter-mile from the water — was gone entirely, surrendered one winter at a time as garden [[gave way to]] shingle and shingle to open sea. Her father had been the harbourmaster here, in the decades when Aldwick still pretended to have a harbour, and he had seen all of this coming long before anyone else cared to listen.\n\nThe girl at the guesthouse, who wore a ring through her eyebrow and had the kettle already singing, asked whether Ruth had come for the birds. People mostly came for the birds now, she explained, or to photograph the drowned churches further up the coast. “Neither,” Ruth said. “I was born here.” The girl nodded slowly, as though this were a rarer migration still. Ruth, who had been [[reticent]] all her life about her reasons for anything, did not add the rest: that the mapping agency had once paid her to redraw this coastline every decade, and that she had watched the blue line [[encroaching]] inland, sheet by patient sheet, for the whole of her working life.\n\nNow she was seventy-four, retired, widowed, and in possession of a plan she had confided to no one: a final map, uncommissioned and unnecessary, of a village that was quietly ceasing to exist. That evening she unpacked her pens, her sketchbooks, and the brass pocket compass her father had given her the year she left for college. Coasts, she had once told a lecture hall of bored students, are [[liminal]] places — neither firmly land nor honestly sea, and never the same place twice. She had not understood, saying it, that she was describing herself: a woman who had spent an entire career on the threshold of home without ever once going in.\n\nThat first night she slept badly, feeling oddly [[unmoored]] in the narrow bed, and lay awake in [[the small hours]] listening to the sea working at the base of the cliff — a sound she had not heard for fifty years and had, it turned out, never stopped expecting. The coast was a [[palimpsest]], she thought drowsily: the sea kept erasing what the land kept writing, and beneath every present shoreline lay the ghosts of all the earlier ones. Towards dawn the wind dropped. Somewhere below her window, on the stretch of beach where her house had once stood, the tide was withdrawing, and she knew — the knowledge arriving whole, like a remembered name — that in the morning she would go down and look for the doorstep."},{"title":"What the Sea Gives Back","text":"She found it just after nine, when the tide was [[at a low ebb]] and the sand lay ribbed and shining all the way out to the horizon. The doorstep was a slab of grey granite, barnacled now, half sunk in the beach like a fallen headstone, and she knew it at once by the shallow groove that generations of boots — her own small ones among them — had worn into its face. She was still standing over it, saying nothing, when a voice behind her announced, “That's off Marsh Lane, that is.”\n\nThe boy was eleven or so, with salt-stiffened hair, green wellingtons, and a canvas bag slung across his chest of the kind that always contains treasure. His name was Sam; he lived at Church Farm; and he was, he informed her with immense seriousness, the curator of the Aldwick Museum, which occupied his grandfather's disused shed and was open whenever he was not at school. Ruth said that she had known Marsh Lane when it still had houses on it. He looked at her the way an archaeologist might look at a talking pyramid, and invited her to visit that same afternoon.\n\nThe museum was a marvel of methodical devotion. Shelves of [[flotsam]] ran the length of the shed, every item numbered in pencil: door hinges, clay pipes, half a ship's nameplate, medicine bottles clouded to sea-glass, the [[gnarled]] black timbers of old groynes. A ledger recorded where each object had washed up, and when, and in what weather. Only one column stood mostly empty, Sam admitted — [[provenance]]. He could say where a thing had been found, but almost never whose life it had belonged to. “That's the part that matters,” he said, “and it's the part the sea won't tell you.”\n\nThen she saw it, on the highest shelf: a brass tide clock, green with corrosion, its face stamped with a maker's name she could have recited blindfolded. Her father had kept it screwed to the kitchen wall and wound it every Sunday with a small ceremonial frown, because a harbourmaster, he liked to say, should [[hold fast]] to his instruments even when nothing else would hold. She lifted it down with both hands. It was heavier than memory had made it, and it smelled of [[brackish]] water, of iron and weed and tar — a smell [[redolent of]] her entire childhood, arriving all at once and without permission.\n\n“You know it,” Sam said. It was not a question. She told him, and he took up his pencil and entered, in the provenance column, the first certain fact of his curatorship: Calloway house, Marsh Lane, kitchen wall, wound on Sundays. He offered to give the clock back, and she surprised herself by refusing. A [[keepsake]], she told him, belongs with whoever keeps it best.\n\nThey climbed the cliff path together as the light thickened. From that [[vantage point]] the beach below looked innocent, as if it had never taken anything from anybody. The scientists, Sam said, gave Church Farm thirty years, perhaps forty; he said it lightly, the way children speak of spans too large to fear. The whole village, Ruth thought, was living [[on borrowed time]] — and knew it, and went on repainting doors and planting bulbs anyway, which struck her as neither foolishness nor courage but something quieter and better than either. She looked at the fields, the flint tower, the sea's [[inexorable]] patience, and heard herself say that borrowed time was still time. “Then you can help me,” Sam said, stopping at the stile. “You remember where everything was.”"},{"title":"The Last Map","text":"November arrived soft and grey, and Ruth worked. Each morning she walked the cliff path with her sketchbook; each afternoon she drew at the guesthouse window until the light failed. The map grew strange and beautiful under her hands. It showed the coast twice over: the present shoreline in confident black ink, and seaward of it, in dotted blue, the village that no longer existed — Marsh Lane, the herring yards, the harbour arm, her family's kitchen with its clock on the wall. A chart of land and water is an ordinary thing; this, she came to see, was a chart of [[the passage of time]], drawn patiently to scale.\n\nSam came most days after school, carrying the ledger and his fierce exactness. Where precisely had the forge stood? Which way did the front doors face? How wide was the lane at the turn? Word travelled, as it does in small places, and soon the elderly of Aldwick began appearing at the guesthouse parlour: Mr. Aldous in his [[threadbare]] blue jersey, who had hauled nets with her father sixty years before; Mrs. Hedge, ninety-one, who remembered the exact pitch of the shop bell and the name of every dog on Marsh Lane. A [[hush]] would fall whenever Ruth unrolled the map across the table, and then the voices would begin — correcting, insisting, laughing — laying street after street gently back down on the water.\n\nShe had left Aldwick at eighteen and stayed away for fifty years, and she understood now that the staying away had not been indifference but its opposite. Her father had died the winter the harbour arm went under, and she had drawn other people's coastlines ever since, precise and tireless and always [[receding]] from this one. It had taken her a lifetime to [[come to terms with]] a simple thing: that a place can be loved and lost in the same breath, and that the losing does not cancel the loving. The vicar, calling in one afternoon, pronounced her map [[elegiac]]. Ruth disagreed. It felt less like a funeral, she said, than like introducing people who ought to have met long ago.\n\nShe finished on the last Sunday of the month, inking her name small in one corner and her father's beneath it, smaller still. Sam hung the map in the museum between the tide clock and the ship's nameplate, where, he observed with satisfaction, it looked like an exhibit [[in its own right]]. She had drawn it [[for posterity]], she supposed; but watching him straighten the frame with both hands, she saw that posterity was not some distant tribunal after all. It was a boy in a shed with a pencil, taking care.\n\nOn her last evening the weather cleared and the sea turned [[luminous]], a sheet of hammered pewter under a low sun. Ruth stood at the barrier where the lane ended in air. Everything before her was [[ephemeral]] — the fields, the tower, the brave painted doors, the woman watching them — and so, on a long enough map, was the sea's victory. High water came in quietly, without malice, and began unpicking the day's footprints from the sand. She thought of the clock on Sam's shelf, still faithfully telling the tides of a harbour that had vanished, and found that the thought made her glad rather than sorrowful. The village would go under; the map would hold; and between the two, like a groove worn into granite, ran the proof that people had lived here, and loved it, and written it down."}],"g":{"take stock of":["表現","〜をじっくり見渡して現状を把握する","元は商店の「棚卸し（stock＝在庫）」から。物理的な在庫確認が転じて、立ち止まって状況や人生を点検するイメージになりました。take stock of the situation が定番のコロケーションです。","After the storm, we walked around the garden to take stock of the damage."],"weather-beaten":["形容詞","風雨にさらされて古びた、風雪に鍛えられた","長年の風雨（weather）に打たれた（beaten）という成り立ち。建物や船だけでなく屋外で働く人の顔にも使い、単なる「ぼろぼろ」ではなく歳月に耐えた威厳を含みます。","The weather-beaten fisherman smiled and pointed toward the harbour."],"in living memory":["表現","今生きている人々が覚えている限りでは","「記録上」ではなく「存命の人の記憶の範囲で」という独特の時間の物差し。the worst flood in living memory のように最上級と相性が良く、報道や歴史語りの定番です。","It was the coldest winter in living memory."],"gave way to":["表現","〜に取って代わられた、崩れて〜になった","give way は「支えきれず崩れる・道を譲る」。A gave way to B の形で、風景や感情が別のものへ移り変わる推移を優雅に描けます。夜が朝に、怒りが安堵に、と抽象にも頻用されます。","Her anger slowly gave way to relief."],"reticent":["形容詞","口数が少ない、自分のことを語りたがらない","ラテン語 tacere（黙る）が語源。性格的な無口さというより「あえて語らない」抑制を含み、reticent about ~ の形が定番です。shy が生来の性格なら、reticent は選択に近い沈黙です。","He was always reticent about his years abroad."],"encroaching":["動詞","（encroach の現在分詞）じわじわ侵入する、侵食する","少しずつ、気づかぬうちに他者の領域へ入り込むイメージ。海が陸を、都市が自然を、仕事が私生活を encroach on する、という形で使います。急激な侵略ではなく「静かな侵犯」です。","The desert is slowly encroaching on the farmland."],"liminal":["形容詞","境界の、どっちつかずの中間状態にある","ラテン語 limen（敷居）から。人類学の通過儀礼研究を通じて広まった知的な語で、空港・夜明け・思春期など「もう前ではないが、まだ次でもない」時空間を指します。エッセイや文芸批評で頻出。","Airports are strange, liminal places where time seems suspended."],"unmoored":["形容詞","係留を解かれたような、よりどころを失った","moor は船を「係留する」。その否定形で、錨を失って漂う船のイメージから、慣れた環境や確信を失った心細さを表す比喩として使われます。","After retiring, he felt strangely unmoored for months."],"the small hours":["表現","深夜過ぎ、未明（午前一時〜四時ごろ）","時計の数字が「小さい」（one, two, three…）時間帯であることからこの名があります。in the small hours の形で使い、眠れぬ夜やひそかな作業の描写に文学的な趣を添えます。","She often woke in the small hours and listened to the rain."],"palimpsest":["名詞","何度も書き直された羊皮紙、過去の層が透けて見えるもの","中世の羊皮紙は高価で、古い文字を削って上から書き直しました。その「消しても残る下層」のイメージから、都市・風景・記憶など歴史が積層したものを指す教養語になっています。","The old city is a palimpsest of Roman, medieval, and modern streets."],"at a low ebb":["表現","最も引いた状態で、どん底で","ebb は「引き潮」。潮が最も引いた状態から転じて、士気・健康・関係などが最低の水準にあることを表します。本文では比喩と文字どおりの潮の両方に掛かっています。","His confidence was at a low ebb after the failed interview."],"flotsam":["名詞","漂流物、海に浮かぶ残骸","本来は難破船から流れ出た「漂流貨物」を指す海事用語。flotsam and jetsam という対句で「がらくた・雑多なもの」の意味にも広がりました。ロマンと哀感の両方が漂う語です。","The beach was covered with flotsam after the storm."],"gnarled":["形容詞","節くれだった、ねじれてごつごつした","古木の幹や老人の手を描く定番の形容詞。長い年月と風雪によって変形した、という時間の含意があり、単に「曲がった」ではなく歴史を感じさせます。発音は /nɑːrld/ で g は読みません。","An ancient, gnarled oak stood at the gate."],"provenance":["名詞","出所、来歴","美術品や骨董の「所有と伝来の記録」を指す語で、フランス語 provenir（由来する）から。単なる origin と違い、「誰の手を経てきたか」という物語性を含みます。","The gallery could not verify the painting's provenance."],"hold fast":["句動詞","しっかりつかまる、（信念などを）固守する","この fast は「速い」ではなく「固定した」という古い意味（fasten と同根）。hold fast to one's principles のように、嵐の中でも手を離さない身体的イメージで信念を守ることを表します。","Whatever happens, hold fast to your principles."],"brackish":["形容詞","（水が）汽水の、塩気を含んだ","河口や潟など、海水と淡水が混じり合う水を指すやや専門的な語。飲めない、よどんだ、という軽い不快感を伴い、湿地や河口の風景描写に独特のリアリティを与えます。","Brackish water filled the abandoned canal."],"redolent of":["表現","〜の香りがする、〜を強く思い起こさせる","元は「良い香りを放つ」の意で、そこから「ある雰囲気や記憶を漂わせる」比喩に発展しました。匂いと記憶の結びつきを一語で呼び出せる、プルースト的な文学表現です。","The kitchen was redolent of cinnamon and old books."],"keepsake":["名詞","形見、記念の品","keep ＋ sake（〜のため）で「取っておかれるためのもの」。souvenir が旅の記念品なのに対し、keepsake は人との絆や思い出のために保管する私的な品で、情緒的な重みがあります。","She kept the ticket stub as a keepsake of their first date."],"vantage point":["名詞","見晴らしのきく地点、視点","advantage と同根で「有利な位置」が原義。物理的な高台にも、from the vantage point of ~（〜の視座から見ると）という抽象的な視点にも使えます。","From our vantage point on the hill, the whole valley was visible."],"on borrowed time":["表現","残された時間はわずかで、猶予をもらって生きている","本来なら尽きているはずの時間を「借りて」生きているという比喩。live on borrowed time が定番の形で、悲観だけでなく「一日一日が贈り物」という含意も持ちえます。","The old factory has been running on borrowed time for years."],"inexorable":["形容詞","止めようのない、容赦なく進行する","ラテン語で「祈っても動かせない」が語源。頼んでも泣いても止まらないもの——時の経過、老い、潮の満ち引き——を形容する荘重な語で、inexorable rise / decline などが定番です。","Nothing could stop the inexorable rise of the sea."],"the passage of time":["表現","時の経過","passage は「通過」。時間を、人のかたわらを通り過ぎていく流れとして捉える定型表現です。with the passage of time（時が経つにつれ）の形でも頻出で、平易ながら格調があります。","With the passage of time, the pain of the loss grew gentler."],"threadbare":["形容詞","擦り切れた、使い古された","布が擦り切れて糸（thread）が透けて見える状態が原義。衣服のほか、threadbare excuse（使い古された言い訳）のように比喩でも使えます。貧しさと長年の愛用、両方の気配をまとう語です。","He wore a threadbare coat that had once been expensive."],"hush":["名詞","（突然訪れる）静けさ、沈黙","silence が単なる無音なのに対し、hush は期待や畏れをはらんで「しんと静まり返る」瞬間を捉えます。a hush fell over ~（〜が静まり返った）はほぼ定型句です。","A hush fell over the theatre as the lights dimmed."],"receding":["動詞","（recede の現在分詞）遠ざかる、後退する","re-（後ろへ）＋ cedere（行く）が語源。潮・洪水・足音・記憶などが徐々に、静かに遠のいていく動詞で、去っていくものへの哀感を帯びます。","She watched the coastline receding from the deck of the ferry."],"come to terms with":["表現","（つらい現実を）受け入れる、折り合いをつける","terms は「（契約の）条件」。避けられない事実と「和解の条件を取り結ぶ」イメージで、単なる accept と違い、時間をかけた内的な過程を含みます。喪失や病の文脈で最頻出です。","It took him years to come to terms with his father's death."],"elegiac":["形容詞","哀歌のような、哀惜に満ちた","死者を悼む詩 elegy（エレジー）の形容詞形。単に sad ではなく、失われたものへの愛惜を美しく整えた悲しみを指す文芸批評の語です。発音は /ˌelɪˈdʒaɪək/。","The film has an elegiac tone, mourning a vanished way of life."],"in its own right":["表現","それ自体として、独立した価値をもって","right は「権利・資格」。何かの付属物や手段としてではなく「それ自身の資格で」価値があるという言い回しです。famous in her own right（本人の実力で有名）のようにも使います。","The illustrations are works of art in their own right."],"for posterity":["表現","後世のために","posterity は「子孫、後世の人々」（post- ＝後）。record it for posterity（後世のために記録する）が定番で、しばしば軽いユーモアを込めて「記念に」の意でも使われます。","We buried a time capsule for posterity."],"luminous":["形容詞","光を放つような、明るく輝く","ラテン語 lumen（光）から。外からの反射ではなく、内側から発するような柔らかい輝きを指します。瞳・肌・文章・演技など、「内から光る」ものへの最上級の賛辞にもなります。","Her luminous prose made even ordinary scenes memorable."],"ephemeral":["形容詞","つかの間の、はかない","ギリシャ語「一日だけの」が語源で、元はカゲロウなど一日で終わる命を指しました。桜や虹、名声など「美しいがすぐ消えるもの」に使う、日本語の「無常」に最も近い英単語のひとつです。","Cherry blossoms are loved precisely because they are ephemeral."]}},{"id":"c1-beginner","level":"C1","title":"The Adult Beginner","titleJa":"四十三歳のチェロ入門","blurb":"衝動買いしたチェロと格闘する中年の校正者が、騒音と屈辱と十一秒の奇跡を経て「下手であることの幸福」にたどり着く、自嘲ユーモアたっぷりの私小説風エッセイ。","chapters":[{"title":"An Instrument of Change","text":"I bought the cello [[on a whim]] — which is what people say when they have been secretly planning something for eleven years and require a respectable alibi. I was forty-three, a copy editor by trade, a man professionally employed to remove other people's excesses, and I had gone into the music shop on Denmark Hill to buy sheet music for my niece. I came out having agreed to [[part with]] a sum I am still not prepared to see written down, even by me.\n\nThe man in the shop, who could evidently detect [[delusions of grandeur]] at fifty paces, was gentle about the whole business. He asked whether I had played before, and I said no, not really, not as such, no. He nodded the way doctors nod, [[ominously]] kind, and sold me a beginner's method book, a metronome, and — this is true — insurance.\n\nMy partner, Claire, greeted the instrument with the expression she reserves for my enthusiasms: a look that says she has already drafted the eBay listing. She pointed out, reasonably enough, that [[with the best will in the world]] our flat could not absorb a third resident of that size. The cello now occupies the corner where the armchair used to be, with the serene entitlement of a large sleeping animal, and I have noticed that Claire says good morning to it before she says good morning to me.\n\nI could give you noble reasons for all this. Studies on the ageing brain; the dignity of the beginner's mind; the importance, in midlife, of doing one thing badly on purpose. The truth is smaller and more embarrassing. At nineteen, loitering outside a practice-room door I had no business being near, I heard a stranger play the slow movement of the Elgar concerto, and something in me quietly filed a claim it never withdrew. For twenty-four years I paid that claim no attention whatsoever. Then, one perfectly ordinary Tuesday, it matured.\n\nFor three weeks the cello and I circled each other like duellists who had both forgotten the reason for the quarrel. I had [[talked myself into]] the purchase, but nobody, it seemed, could talk me into actually playing the thing; I dusted it instead, tenderly and often, which is not a recognised musical technique. Finally, [[against my better judgment]] and after two glasses of wine, I drew the bow across an open string. The sound that emerged was extraordinary — extraordinary in the way that industrial accidents are extraordinary. The cat left the room with the unhurried dignity of an ambassador being recalled.\n\nA man who elects, at forty-three, to be catastrophically bad at something in a small flat with thin walls is either a saint or [[a glutton for punishment]], and nobody has ever mistaken me for a saint. Clearly I needed a teacher. The internet produced Elena Varga: thirty years in an opera orchestra, a studio above a bakery, and a reputation for being entirely [[unflappable]] — “patient with adults,” one review said, in the tone of a zoo describing a keeper who is good with the difficult animals. On the phone I admitted, [[sheepishly]], that my musical history consisted of the recorder, in 1991, under duress. She asked whether I could at least read music. I replied that I had been listening seriously to cello recordings for twenty-five years, which we both understood was not an answer to her question. There was a short silence on the line, and in that silence I could hear her, quite distinctly, deciding to charge me the full rate."},{"title":"Practice, and Other Humiliations","text":"Elena's studio sits above a bakery and smells of rosin and cinnamon, so that humiliation there always carries a faint, consoling note of pastry. At the first lesson she did not let me play a single note. She rebuilt me from the floor up — feet, knees, spine, shoulders, elbow, wrist — with the absorbed patience of someone assembling unpromising flat-pack furniture. “You have been sitting incorrectly for forty-three years,” she said, without cruelty, the way one might report the weather. For a full month I was permitted nothing but open strings and long bows. I have never worked harder at anything that looked so much like nothing at all.\n\nPractice at home, meanwhile, was its own small opera. The early weeks were [[excruciating]] for everyone within a radius I preferred not to calculate. The beginner cellist produces a particular [[cacophony]] — part foghorn, part heartbroken goose — and produces it, crucially, at seven in the evening, through Victorian floorboards. My downstairs neighbour, Mr. Petrakis, a [[long-suffering]] man who has already forgiven our flat a great deal, slipped a note under the door in the second week. It read, in its entirety: “Is the animal all right?” I understood at once, [[to my chagrin]], that he was referring to me.\n\nI had assumed, privately, that I would be rather good at this. I am careful, patient, precise; I alphabetise things for pleasure; how hard could it be? The answer arrived at a family lunch in March, when my niece — eight years old, eighteen months of lessons — played my current piece from memory, at full speed, while maintaining unbroken eye contact with me, and the family then invited me to follow her. There are afternoons on which a man must simply [[eat humble pie]] and ask politely for seconds. Elena assures me that being overtaken by small children is [[par for the course]] for adult beginners. She says this as though it ought to be comforting. In fairness, it very nearly is.\n\nProgress, when it finally came, came disguised as remarks. In April, Elena [[begrudgingly]] conceded that my bow arm was “no longer an emergency.” In May she said “acceptable,” twice, about two different things, and I drove home like a man who had won something significant at a regional level. She does not [[have a knack for]] praise — she has a knack for accuracy, which is rarer, and worth more in the long run. When I mangled the little Bach minuet in front of her other students at the spring class meeting, I [[put a brave face on it]], and she told me afterwards that bravery had been exactly the right instinct, but that next time I might also consider counting.\n\nAnd then there was the Tuesday in June. I was practising the minuet for the fortieth or four-hundredth time — it had taken every scrap of patience I could [[muster]] simply to begin it again — when, without any warning at all, eleven seconds of it came out as music. Actual music: in tune, unhurried, briefly and unmistakably alive. I stopped at once, afraid to breathe, the way you go very still when a wild bird lands near your hand. The flat was silent. The street was silent. Then, from the floor below, faint but unmistakable, came the sound of Mr. Petrakis applauding."},{"title":"The Recital","text":"Elena holds a recital for her adult students every June, in a church hall in Camberwell, and attendance is described as optional in roughly the way that taxes are optional. She calls it a [[rite of passage]]. I called it several other things, privately and at length, and then [[resigned myself to]] it, because the only alternative was explaining to Elena, to her face, why I was frightened of a room containing folding chairs and a tea urn.\n\nMy fellow performers turned out to be a comfort. There was Deepa, a dentist, who took up the cello the week her divorce was finalised and now plays with a terrifying, liberated joy. There was Gerald, seventy-eight, a retired judge, who confessed over lukewarm tea that he had spent fifty years passing judgment on other people and wanted, before the end, to stand up and be judged himself at something. Between the three of us we possessed perhaps one full cellist's worth of technique, and enough sincerity to embarrass a greetings card. The whole evening was, in the truest sense, [[a labour of love]]: everyone in that hall had spent a year failing at something on purpose. I am still trying to [[come to grips with]] how rare a form of adulthood that is.\n\nI played “The Swan.” Or rather, I played a series of increasingly close approximations of “The Swan,” in the manner of a police sketch artist working from several conflicting descriptions. My music stand, sensing drama, collapsed [[unceremoniously]] during bar twelve; Deepa restored it in one motion without looking up from her programme, allowing me to [[save face]] in front of the tea urn and everyone gathered near it. The swan in question is, [[mercifully]], a slow-moving bird. When I finished there was a pause — the audience checking, I believe, that it was genuinely over — and then applause of a warmth entirely out of proportion to anything that had actually occurred, and I stood there grinning, [[in spite of myself]], like a man unexpectedly acquitted.\n\n“You looked very confident up there,” Claire said afterwards, [[damning with faint praise]] with the precision of long practice — and then she ruined the effect entirely by holding my hand the whole way home. The audience, I should explain, was made up of spouses, children and neighbours who had endured a year of our practising through various walls and floors, and who had come to hear that year justified; they had suffered every wrong note [[vicariously]] and were determined to enjoy the right ones the same way. When Gerald landed the final chord of his piece — landed it square, after a year of missing it — his grandchildren came up out of their folding chairs howling like a jury delivering the one verdict he had always wanted to hear.\n\nHere is what I know now, one year in. I will never play the Elgar concerto; the claim I filed at nineteen will be settled, if it is settled at all, in instalments too small for anyone else to notice. But twice a week I sit down in the corner where the armchair used to be, and for half an hour I am nobody's editor: a beginner, gloriously unimportant, wholly occupied, learning at last how to be bad at something with my whole heart. Next June's recital is already in the diary. I have chosen my piece. Elena says it is far too difficult for me, and she is right, and we are entirely agreed on that, and I am learning it anyway."}],"g":{"on a whim":["表現","思いつきで、気まぐれに","whim は「気まぐれ」。計画も理由もなく「ふと」行動することで、buy ~ on a whim が最頻出のコロケーション。本文のように「実は前から欲しかった」照れ隠しとして使われるのも常套です。","She booked a flight to Lisbon on a whim."],"part with":["句動詞","（愛着のあるものを）手放す","単なる sell や give ではなく「別れる（part）」という語感で、手放すことへの心理的抵抗を含みます。part with money は「（渋々）大金を払う」という半ばユーモラスな決まり文句です。","He couldn't bring himself to part with his old records."],"delusions of grandeur":["表現","誇大妄想","元は精神医学の用語ですが、日常では「身の程知らずの大志」を自嘲・揶揄するユーモラスな定型句として使われます。道具ばかり立派で腕が伴わない、という場面にぴったりです。","Buying a professional camera gave me delusions of grandeur."],"ominously":["副詞","不吉に、悪いことが起こりそうな様子で","omen（前兆）から。本文の ominously kind（不吉なほど優しく）のように、一見無害な描写に添えて「これは後で効いてくる」と読者に予告する、語りの技の効いた副詞です。","The sky darkened ominously before the picnic."],"with the best will in the world":["表現","どんなに好意的に見ても、どう頑張っても","「世界一の善意をもってしても」無理だ、という英国的な前置き。相手を傷つけずに不可能や否定を伝えるクッションとして、口語でも書き言葉でも重宝します。","With the best will in the world, I cannot call his cooking good."],"talked myself into":["表現","（talk oneself into）自分に言い聞かせて〜する気になった","talk someone into ~（説得して〜させる）の再帰形。「自分で自分を説得する」という構造そのものがユーモラスで、衝動買いや無謀な決心の言い訳として絶妙に響きます。","I talked myself into entering the marathon."],"against my better judgment":["表現","良識ではまずいと分かっていながら","better judgment は「より賢明な判断力」。理性の忠告に逆らって、という自己弁護つきの前置きで、この後に後悔のオチが来ることを読者にほのめかす自嘲表現の定番です。","Against my better judgment, I lent him my car."],"a glutton for punishment":["表現","苦労を自ら買って出る人、懲りない人","glutton は「大食漢」。「罰をむさぼり食う人」という比喩で、報われない苦労を性懲りもなく引き受ける人を、呆れ半分・愛情半分でからかう言い方です。","She signed up for a second marathon a week after the first — a true glutton for punishment."],"unflappable":["形容詞","動じない、泰然自若とした","flap は「バタバタ慌てる」の口語。それが「起こりえない」という作りの語で、どんな騒ぎにも羽をばたつかせない冷静さを表します。称賛のこもったくだけた形容詞です。","The nurse remained unflappable even during the emergency."],"sheepishly":["副詞","ばつが悪そうに、おずおずと","羊（sheep）のおどおどしたイメージから。失敗の告白や身の程を明かすときの「決まり悪さ」を表し、admit / grin sheepishly が定番のコロケーションです。","He sheepishly admitted that he had forgotten her birthday."],"excruciating":["形容詞","耐えがたいほどの、拷問のような","ラテン語 crux（十字架）から来た「磔の苦しみ」が原義。激痛にも、聞くに堪えない演奏や気まずさにも誇張として使えます。in excruciating detail（うんざりするほど詳細に）も頻出です。","He described his surgery in excruciating detail."],"cacophony":["名詞","不協和音、耳障りな騒音","ギリシャ語 kakos（悪い）＋ phone（音）。単なる noise と違い、多数の音がぶつかり合う音楽的な不快さを指す教養語で、皮肉な文脈でよく光ります。対義語は euphony。","The morning began with a cacophony of car horns."],"long-suffering":["形容詞","長年じっと耐えてきた、忍耐強い","名詞の前に置いて my long-suffering wife（長年苦労をかけている妻）のように使うのが現代の定番。迷惑をかけている側の自覚と感謝が滲む、ユーモラスで温かい形容詞です。","His long-suffering assistant corrected the same mistake every week."],"to my chagrin":["表現","悔しいことに、残念なことに","chagrin はフランス語由来で「無念、悔しさ」。much to my chagrin の形でも使います。深刻な悲嘆ではなく、プライドが軽くへこむ場面で用いる書き言葉的な定型句です。","To my chagrin, the shop closed just as I arrived."],"eat humble pie":["表現","屈辱を甘んじて受ける、非を認めて謝る","中世、鹿の内臓（umbles）のパイは使用人の食べ物でした。umble と humble の語呂合わせから「面目を失って謝る」意に。本文では文字どおり「おかわり」に続けて笑いを取っています。","After boasting about the exam, he had to eat humble pie."],"par for the course":["表現","よくあること、想定内","ゴルフの par（基準打数）から。「このコースなら標準的」が転じて「（残念だが）予想どおり」という軽い諦めを含む口語表現に。悪いことが起きたとき肩をすくめて言うのが典型です。","Delays are par for the course on this railway line."],"begrudgingly":["副詞","しぶしぶ、渋々ながら","grudge（恨み、出し惜しみ）から。認めたくないものを認めるときの「悔しさの残る承認」で、begrudgingly admit / concede のように賛辞と組み合わせると独特のユーモアが生まれます。","She begrudgingly admitted that the plan had worked."],"have a knack for":["表現","〜のこつを心得ている、〜の才がある","knack は「こつ、要領」。鍛錬の末の技術と違い、生まれつき妙にうまい、という軽やかな才能を指します。皮肉に使えば「悪いことにかけては天才的」の意にもなります。","She has a knack for remembering faces."],"put a brave face on it":["表現","平気なふりをする、気丈に振る舞う","つらさを隠して「勇敢な顔」を表に着ける、という比喩。敗北や失望を認めつつ品位を保つ、いかにも英国的な美徳を一句で表せます。put on a brave face の語順でも同義です。","Though the news was bad, she put a brave face on it at dinner."],"muster":["動詞","（勇気・力を）奮い起こす、かき集める","元は軍隊の「召集」を意味する語。muster the courage / strength / enthusiasm のように、散らばった兵を集めるイメージで、残り少ない気力をかき集める場面にぴったりです。","He finally mustered the courage to ask for a raise."],"rite of passage":["名詞","通過儀礼","人類学者ファン・ヘネップの用語 rites de passage の英訳。成人式のような儀式に限らず、初めての失恋や初仕事など「次の段階へ進むための試練」全般を指す比喩として定着しています。","Getting your first rejection letter is a rite of passage for writers."],"resigned myself to":["表現","（resign oneself to）〜を諦めて受け入れた","resign は「明け渡す」。抵抗をやめて自分を運命に「引き渡す」イメージで、単なる accept より敗北感とため息が漂います。to の後ろには名詞か動名詞が続きます。","She resigned herself to a long wait at the airport."],"a labour of love":["表現","損得抜きの、愛情のこもった仕事","新約聖書に由来する句。報酬のためでなく愛のためにする骨折り仕事のことで、手間がかかればかかるほど値打ちが増す、という温かい響きがあります。米国綴りは labor of love。","Restoring the old boat was a labour of love that took ten years."],"come to grips with":["表現","（難題と）本気で向き合う、正面から取り組む","grip は「つかむこと」。レスリングで相手とがっぷり組み合うイメージから、避けてきた問題に正面から取り組むことを表します。come to terms with が「受容」なら、こちらは「格闘」です。","The country is still coming to grips with its past."],"unceremoniously":["副詞","儀礼抜きに、ぞんざいに突然","ceremony（儀式）の否定形。しかるべき手順や敬意を踏まずに「ばさっと」事が行われるさまで、解雇・退場・転落などの描写に、当事者の面目のなさを込めて使われます。","He was unceremoniously dropped from the team."],"save face":["表現","面目を保つ","中国語の「面子（メンツ）」の発想が英語に入った表現で、lose face（面目を失う）と対をなします。恥をかきそうな場面で体裁を守ること。形容詞形 face-saving も頻出です。","He offered a compromise that allowed both sides to save face."],"mercifully":["副詞","ありがたいことに、幸いにも","mercy（慈悲）から。「神の慈悲により」が原義で、悪い事態がそれ以上ひどくならなかった安堵を表します。mercifully short（幸い短かった）はスピーチや演奏評の定番ジョークです。","The speeches were mercifully short."],"in spite of myself":["表現","思わず、自分の意に反して","直訳は「自分自身に逆らって」。抑えようとしたのに笑ってしまう、感動してしまう、という理性と感情のずれを描く、小説で頻出の言い回しです。","I found myself smiling in spite of myself."],"damning with faint praise":["表現","気のない賛辞でかえってけなすこと","詩人アレグザンダー・ポープの詩句 damn with faint praise から。弱々しい褒め言葉（faint praise）は事実上の酷評だ、という洗練された皮肉の技法名です。「歌は……元気だったね」の類。","Calling the novel “readable” was damning it with faint praise."],"vicariously":["副詞","代理体験として、他人を通じて","vicar（代理人）と同根。自分では経験せず、他人の体験を通して感情を味わうことです。live vicariously through one's children（子に夢を託して生きる）が最頻出の型です。","She travels vicariously through her daughter's postcards."]}}];
+
+const LEVEL_ORDER = { A2: 0, B1: 1, B2: 2, C1: 3 };
+const WORKS = BASE_WORKS.concat(EXTRA_WORKS).sort((a, b) =>
+  (LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]) || (a.chapters.length - b.chapters.length));
+
+const LEVELS = ["ALL", "A2", "B1", "B2", "C1"];
+const LEVEL_LABELS = { ALL: "すべて", A2: "A2 初級", B1: "B1 中級", B2: "B2 中上級", C1: "C1 上級" };
+const COVER_GRAD = {
+  A2: ["#2C5A3A", "#48865B"],
+  B1: ["#24446B", "#3F6FAC"],
+  B2: ["#6E4B12", "#AC7B27"],
+  C1: ["#452C59", "#7A5699"]
+};
+
+/* ============================================================
+   Storage / state
+   ============================================================ */
+const LS = {
+  get(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+let savedWords = LS.get("shiori.words", []);
+let doneBooks = LS.get("shiori.done", []);
+let positions = LS.get("shiori.pos", {});           // {bookId: {ch, ratio, pct}}
+let prefs = Object.assign({ theme: null, size: 18, flash: false, mode: "page" }, LS.get("shiori.prefs", {}));
+let currentLevel = "ALL";
+let currentBook = null;     // detail view
+let currentEntry = null;    // gloss sheet
+
+const R = {                  // reader state
+  book: null, ch: 0, page: 0, pages: 1, stepW: 0
+};
+
+function isSaved(phrase, bookId) { return savedWords.some(w => w.phrase === phrase && w.storyId === bookId); }
+function stripMarkers(t) { return t.replace(/\[\[|\]\]/g, ""); }
+function chWords(chap) { return stripMarkers(chap.text).split(/\s+/).filter(Boolean).length; }
+function bookWords(b) { return b.chapters.reduce((n, c) => n + chWords(c), 0); }
+function bookMinutes(b) { return Math.max(1, Math.round(bookWords(b) / 130)); }
+function bookProgress(b) {
+  if (doneBooks.includes(b.id)) return 1;
+  const p = positions[b.id];
+  return p && typeof p.pct === "number" ? Math.min(0.99, p.pct) : 0;
+}
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/* ============================================================
+   Prefs
+   ============================================================ */
+function applyPrefs() {
+  const sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.setAttribute("data-theme", prefs.theme || (sysDark ? "dark" : "light"));
+  document.documentElement.style.setProperty("--reader-size", prefs.size + "px");
+}
+function savePrefs() { LS.set("shiori.prefs", prefs); }
+function toggleTheme() {
+  prefs.theme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  savePrefs(); applyPrefs();
+}
+document.getElementById("themeBtn").addEventListener("click", toggleTheme);
+
+/* ============================================================
+   Views
+   ============================================================ */
+const views = {
+  shelf: document.getElementById("view-shelf"),
+  detail: document.getElementById("view-detail"),
+  wordbook: document.getElementById("view-wordbook")
+};
+const readerEl = document.getElementById("view-reader");
+
+function show(view) {
+  Object.entries(views).forEach(([k, el]) => el.classList.toggle("hidden", k !== view));
+  document.querySelectorAll(".tab-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === (view === "detail" ? "shelf" : view));
+  });
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tab-btn").forEach(b => {
+  b.addEventListener("click", () => {
+    if (b.dataset.tab === "wordbook") renderWordbook();
+    else renderShelf();
+    show(b.dataset.tab);
+  });
+});
+document.getElementById("detailBack").addEventListener("click", () => { renderShelf(); show("shelf"); });
+
+/* ============================================================
+   Covers
+   ============================================================ */
+function coverHTML(book, idx) {
+  const [c1, c2] = COVER_GRAD[book.level];
+  const angle = 140 + (idx % 3) * 25;
+  const kind = book.chapters.length > 1 ? "NOVELLA" : "SHORT STORY";
+  return '<div class="cover" style="background:linear-gradient(' + angle + 'deg,' + c1 + ',' + c2 + ')">' +
+    '<div class="cover-inner">' +
+      '<div class="cover-kicker">Shiori Library<br>' + book.level + ' · ' + kind + '</div>' +
+      '<div class="cover-title">' + esc(book.title) + '</div>' +
+      '<div class="cover-rule"></div>' +
+      '<div class="cover-ja">' + esc(book.titleJa) + '</div>' +
+      '<div class="cover-foot">' + bookWords(book) + ' WORDS</div>' +
+    '</div></div>';
+}
+
+/* ============================================================
+   Shelf
+   ============================================================ */
+function renderChips() {
+  const wrap = document.getElementById("levelChips");
+  wrap.innerHTML = "";
+  LEVELS.forEach(lv => {
+    const b = document.createElement("button");
+    b.className = "chip" + (currentLevel === lv ? " active" : "");
+    b.textContent = LEVEL_LABELS[lv];
+    b.addEventListener("click", () => { currentLevel = lv; renderShelf(); });
+    wrap.appendChild(b);
+  });
+}
+function renderShelf() {
+  renderChips();
+  const grid = document.getElementById("shelfGrid");
+  grid.innerHTML = "";
+  WORKS.filter(b => currentLevel === "ALL" || b.level === currentLevel).forEach((b, i) => {
+    const done = doneBooks.includes(b.id);
+    const prog = bookProgress(b);
+    const statusText = done ? "✓ 読了" : prog > 0 ? Math.round(prog * 100) + "%" : bookMinutes(b) + "分";
+    const slot = document.createElement("button");
+    slot.className = "book-slot";
+    slot.innerHTML = coverHTML(b, i) +
+      '<span class="slot-caption">' +
+        '<span class="slot-bar"><div style="width:' + Math.round(prog * 100) + '%"></div></span>' +
+        '<span class="slot-status"><span class="lvl ' + b.level + '">' + b.level + '</span><span>' + statusText + '</span></span>' +
+      '</span>';
+    slot.addEventListener("click", () => openDetail(b));
+    grid.appendChild(slot);
+  });
+}
+
+/* ============================================================
+   Detail
+   ============================================================ */
+function openDetail(book) {
+  currentBook = book;
+  document.getElementById("detailCover").innerHTML = coverHTML(book, WORKS.indexOf(book));
+  const glossN = Object.keys(book.g).length;
+  const kind = book.chapters.length > 1 ? "中編・全" + book.chapters.length + "章" : "短編";
+  document.getElementById("detailInfo").innerHTML =
+    '<span class="badge ' + book.level + '">' + book.level + " " + LEVEL_LABELS[book.level].split(" ")[1] + '</span>' +
+    '<h2>' + esc(book.title) + '</h2>' +
+    '<div class="ja-title">' + esc(book.titleJa) + '</div>' +
+    '<div class="dims">' + kind + '<br>約' + bookWords(book) + '語・約' + bookMinutes(book) + '分<br>注釈 ' + glossN + '語句</div>';
+  document.getElementById("detailBlurb").textContent = book.blurb;
+
+  const pos = positions[book.id];
+  const readBtn = document.getElementById("readBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  if (pos && (pos.ch > 0 || pos.ratio > 0.02) && !doneBooks.includes(book.id)) {
+    readBtn.textContent = "続きから読む（" + (book.chapters.length > 1 ? "第" + (pos.ch + 1) + "章・" : "") + Math.round((pos.pct || 0) * 100) + "%）";
+    restartBtn.classList.remove("hidden");
+  } else if (doneBooks.includes(book.id)) {
+    readBtn.textContent = "もう一度読む";
+    restartBtn.classList.add("hidden");
+  } else {
+    readBtn.textContent = "読み始める";
+    restartBtn.classList.add("hidden");
+  }
+  updateDoneLink();
+
+  const toc = document.getElementById("tocList");
+  toc.innerHTML = "";
+  book.chapters.forEach((c, i) => {
+    const row = document.createElement("button");
+    row.className = "toc-row";
+    row.innerHTML = '<span class="n">' + (book.chapters.length > 1 ? i + 1 : "—") + '</span>' +
+      '<span class="t">' + esc(c.title || book.title) + '</span>' +
+      '<span class="w">' + chWords(c) + '語</span>';
+    row.addEventListener("click", () => openReader(book, i, 0));
+    toc.appendChild(row);
+  });
+  show("detail");
+}
+function updateDoneLink() {
+  const el = document.getElementById("doneLink");
+  el.textContent = doneBooks.includes(currentBook.id) ? "読了を取り消す" : "読了にする";
+}
+document.getElementById("doneLink").addEventListener("click", () => {
+  const id = currentBook.id;
+  doneBooks = doneBooks.includes(id) ? doneBooks.filter(x => x !== id) : doneBooks.concat(id);
+  LS.set("shiori.done", doneBooks);
+  updateDoneLink();
+});
+document.getElementById("readBtn").addEventListener("click", () => {
+  const pos = positions[currentBook.id];
+  if (pos && !doneBooks.includes(currentBook.id)) openReader(currentBook, pos.ch || 0, pos.ratio || 0);
+  else openReader(currentBook, 0, 0);
+});
+document.getElementById("restartBtn").addEventListener("click", () => openReader(currentBook, 0, 0));
+
+/* ============================================================
+   Reader engine — CSS-column pagination
+   ============================================================ */
+const rStage = document.getElementById("rStage");
+const rScroller = document.getElementById("rScroller");
+const rPages = document.getElementById("rPages");
+const GAP = 48;
+
+function openReader(book, ch, ratio) {
+  R.book = book;
+  readerEl.classList.remove("hidden");
+  readerEl.classList.toggle("scrollmode", prefs.mode === "scroll");
+  document.getElementById("rTitle").textContent = book.title;
+  renderChapter(ch, ratio);
+}
+function closeReader() {
+  savePosition();
+  readerEl.classList.add("hidden");
+  if (currentBook) openDetail(currentBook);
+}
+document.getElementById("rBack").addEventListener("click", closeReader);
+
+function chapterHTML(book, ch) {
+  const c = book.chapters[ch];
+  let html = "";
+  if (book.chapters.length > 1) {
+    html += '<div class="ch-head"><div class="ch-num">Chapter ' + (ch + 1) + '</div>' +
+      '<div class="ch-title">' + esc(c.title || "") + '</div><hr class="ch-rule"></div>';
+  } else {
+    html += '<div class="ch-head"><div class="ch-num">' + book.level + ' · Short Story</div>' +
+      '<div class="ch-title">' + esc(book.title) + '</div>' +
+      '<div class="ch-ja">' + esc(book.titleJa) + '</div><hr class="ch-rule"></div>';
+  }
+  const paras = c.text.split(/\n\n+/);
+  paras.forEach((par, i) => {
+    let inner = "";
+    par.split(/(\[\[[^\]]+\]\])/).forEach(part => {
+      const m = part.match(/^\[\[([^\]]+)\]\]$/);
+      if (m && R.book.g[m[1]]) {
+        inner += '<button class="gloss' + (isSaved(m[1], book.id) ? " saved" : "") + '" data-phrase="' + esc(m[1]) + '">' + esc(m[1]) + '</button>';
+      } else {
+        inner += esc(stripMarkers(part));
+      }
+    });
+    html += '<p class="' + (i === 0 ? "dropcap" : "") + '">' + inner + '</p>';
+  });
+  if (ch === book.chapters.length - 1) html += '<div class="fin">❦</div>';
+  return html;
+}
+
+function renderChapter(ch, ratio) {
+  R.ch = ch;
+  rPages.innerHTML = chapterHTML(R.book, ch);
+  rPages.classList.remove("animate");
+  if (prefs.mode === "page") {
+    paginate();
+    R.page = Math.min(R.pages - 1, Math.round((ratio || 0) * Math.max(0, R.pages - 1)));
+    applyPage(false);
+  } else {
+    rScroller.scrollTop = ratio ? ratio * Math.max(0, rPages.scrollHeight - rScroller.clientHeight) : 0;
+    updateChrome();
+  }
+}
+function paginate() {
+  const w = rScroller.clientWidth;
+  rPages.style.height = rScroller.clientHeight + "px";
+  rPages.style.columnWidth = w + "px";
+  rPages.style.webkitColumnWidth = w + "px";
+  rPages.style.columnGap = GAP + "px";
+  R.stepW = w + GAP;
+  R.pages = Math.max(1, Math.round((rPages.scrollWidth + GAP) / R.stepW));
+}
+function applyPage(animate) {
+  if (animate) rPages.classList.add("animate"); else rPages.classList.remove("animate");
+  rPages.style.transform = "translateX(" + (-R.page * R.stepW) + "px)";
+  updateChrome();
+  savePosition();
+  // auto-mark done at the very end
+  if (R.ch === R.book.chapters.length - 1 && R.page === R.pages - 1 && !doneBooks.includes(R.book.id)) {
+    doneBooks = doneBooks.concat(R.book.id);
+    LS.set("shiori.done", doneBooks);
+  }
+}
+function chapterRatio() {
+  if (prefs.mode === "page") return R.pages > 1 ? R.page / (R.pages - 1) : 1;
+  const maxScroll = Math.max(1, rPages.scrollHeight - rScroller.clientHeight);
+  return Math.min(1, rScroller.scrollTop / maxScroll);
+}
+function overallPct() {
+  const b = R.book;
+  const words = b.chapters.map(chWords);
+  const total = words.reduce((a, x) => a + x, 0);
+  const before = words.slice(0, R.ch).reduce((a, x) => a + x, 0);
+  return (before + chapterRatio() * words[R.ch]) / total;
+}
+function savePosition() {
+  if (!R.book) return;
+  positions[R.book.id] = { ch: R.ch, ratio: chapterRatio(), pct: overallPct() };
+  LS.set("shiori.pos", positions);
+}
+function updateChrome() {
+  const b = R.book;
+  const multi = b.chapters.length > 1;
+  document.getElementById("rChapter").textContent = multi ? "第" + (R.ch + 1) + "章 / 全" + b.chapters.length + "章" : "短編";
+  document.getElementById("rPageNum").textContent = prefs.mode === "page" ? (R.page + 1) + " / " + R.pages : "";
+  const pct = Math.round(overallPct() * 100);
+  document.getElementById("rPercent").textContent = pct + "%";
+  document.getElementById("rBar").style.width = pct + "%";
+}
+
+function nextPage() {
+  if (prefs.mode !== "page") return;
+  if (R.page < R.pages - 1) { R.page++; applyPage(true); }
+  else if (R.ch < R.book.chapters.length - 1) renderChapter(R.ch + 1, 0);
+}
+function prevPage() {
+  if (prefs.mode !== "page") return;
+  if (R.page > 0) { R.page--; applyPage(true); }
+  else if (R.ch > 0) {
+    renderChapter(R.ch - 1, 1);
+  }
+}
+
+/* tap zones + gloss delegation */
+rStage.addEventListener("click", e => {
+  const g = e.target.closest(".gloss");
+  if (g) { openGloss(g.dataset.phrase); return; }
+  if (prefs.mode !== "page") return;
+  const x = (e.clientX - rStage.getBoundingClientRect().left) / rStage.clientWidth;
+  if (x < 0.32) prevPage();
+  else if (x > 0.68) nextPage();
+  else openMenu();
+});
+/* swipe */
+let touchX = null, touchY = null;
+rStage.addEventListener("pointerdown", e => { touchX = e.clientX; touchY = e.clientY; });
+rStage.addEventListener("pointerup", e => {
+  if (touchX === null) return;
+  const dx = e.clientX - touchX, dy = e.clientY - touchY;
+  touchX = touchY = null;
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) { dx < 0 ? nextPage() : prevPage(); }
+});
+document.addEventListener("keydown", e => {
+  if (readerEl.classList.contains("hidden")) return;
+  if (e.key === "ArrowRight") nextPage();
+  if (e.key === "ArrowLeft") prevPage();
+  if (e.key === "Escape") { closeGloss(); closeMenu(); }
+});
+/* scroll mode progress */
+rScroller.addEventListener("scroll", () => {
+  if (prefs.mode === "scroll" && R.book) { updateChrome(); savePosition(); }
+});
+/* repaginate on resize */
+let rsTimer = null;
+window.addEventListener("resize", () => {
+  if (readerEl.classList.contains("hidden") || prefs.mode !== "page") return;
+  clearTimeout(rsTimer);
+  rsTimer = setTimeout(() => {
+    const ratio = chapterRatio();
+    paginate();
+    R.page = Math.min(R.pages - 1, Math.round(ratio * Math.max(0, R.pages - 1)));
+    applyPage(false);
+  }, 150);
+});
+
+/* ============================================================
+   Sheets (shared backdrop)
+   ============================================================ */
+const backdrop = document.getElementById("backdrop");
+const glossSheet = document.getElementById("glossSheet");
+const menuSheet = document.getElementById("menuSheet");
+function anySheetOpen() { return glossSheet.classList.contains("open") || menuSheet.classList.contains("open"); }
+function syncBackdrop() { backdrop.classList.toggle("open", anySheetOpen()); }
+backdrop.addEventListener("click", () => { closeGloss(); closeMenu(); });
+
+/* --- gloss sheet --- */
+function openGloss(phrase) {
+  const e = R.book.g[phrase];
+  if (!e) return;
+  currentEntry = { phrase, pos: e[0], ja: e[1], nuance: e[2], ex: e[3], storyId: R.book.id, storyTitle: R.book.title };
+  document.getElementById("shWord").textContent = phrase;
+  document.getElementById("shPos").textContent = e[0];
+  document.getElementById("shJa").textContent = e[1];
+  document.getElementById("shNuance").textContent = e[2];
+  document.getElementById("shEx").textContent = e[3];
+  updateSaveBtn();
+  glossSheet.classList.add("open");
+  syncBackdrop();
+}
+function closeGloss() { glossSheet.classList.remove("open"); currentEntry = null; syncBackdrop(); }
+function updateSaveBtn() {
+  const btn = document.getElementById("shSave");
+  const saved = isSaved(currentEntry.phrase, currentEntry.storyId);
+  btn.textContent = saved ? "✓ 単語帳に追加済み" : "🔖 単語帳に追加";
+  btn.classList.toggle("saved-state", saved);
+}
+document.getElementById("shSave").addEventListener("click", () => {
+  if (!currentEntry) return;
+  if (isSaved(currentEntry.phrase, currentEntry.storyId)) {
+    savedWords = savedWords.filter(w => !(w.phrase === currentEntry.phrase && w.storyId === currentEntry.storyId));
+  } else {
+    savedWords.push({ ...currentEntry });
+  }
+  LS.set("shiori.words", savedWords);
+  updateSaveBtn();
+  updateWbCount();
+  document.querySelectorAll(".gloss").forEach(el => {
+    el.classList.toggle("saved", isSaved(el.dataset.phrase, R.book.id));
+  });
+});
+document.getElementById("shClose").addEventListener("click", closeGloss);
+
+/* --- menu sheet --- */
+function openMenu() {
+  syncModeButtons();
+  const toc = document.getElementById("mTocList");
+  toc.innerHTML = "";
+  R.book.chapters.forEach((c, i) => {
+    const row = document.createElement("button");
+    row.className = "toc-row";
+    row.innerHTML = '<span class="n">' + (i + 1) + '</span><span class="t">' + esc(c.title || R.book.title) + '</span>' +
+      (i === R.ch ? '<span class="w">📍 いま</span>' : '');
+    row.addEventListener("click", () => { closeMenu(); renderChapter(i, 0); });
+    toc.appendChild(row);
+  });
+  menuSheet.classList.add("open");
+  syncBackdrop();
+}
+function closeMenu() { menuSheet.classList.remove("open"); syncBackdrop(); }
+document.getElementById("rMenuBtn").addEventListener("click", openMenu);
+document.getElementById("mClose").addEventListener("click", closeMenu);
+document.getElementById("mTheme").addEventListener("click", toggleTheme);
+function changeFont(delta) {
+  prefs.size = Math.min(23, Math.max(15, prefs.size + delta));
+  savePrefs(); applyPrefs();
+  if (prefs.mode === "page") {
+    const ratio = chapterRatio();
+    paginate();
+    R.page = Math.min(R.pages - 1, Math.round(ratio * Math.max(0, R.pages - 1)));
+    applyPage(false);
+  }
+}
+document.getElementById("mFontPlus").addEventListener("click", () => changeFont(1));
+document.getElementById("mFontMinus").addEventListener("click", () => changeFont(-1));
+function syncModeButtons() {
+  document.getElementById("mModePage").classList.toggle("on", prefs.mode === "page");
+  document.getElementById("mModeScroll").classList.toggle("on", prefs.mode === "scroll");
+}
+function setMode(mode) {
+  if (prefs.mode === mode) return;
+  const ratio = chapterRatio();
+  prefs.mode = mode;
+  savePrefs();
+  readerEl.classList.toggle("scrollmode", mode === "scroll");
+  rPages.style.transform = "";
+  if (mode === "page") { renderChapter(R.ch, ratio); }
+  else {
+    rPages.style.height = "auto";
+    rPages.style.columnWidth = "auto";
+    renderChapter(R.ch, ratio);
+  }
+  syncModeButtons();
+}
+document.getElementById("mModePage").addEventListener("click", () => setMode("page"));
+document.getElementById("mModeScroll").addEventListener("click", () => setMode("scroll"));
+
+/* ============================================================
+   Wordbook
+   ============================================================ */
+function updateWbCount() {
+  document.getElementById("wbCount").textContent = savedWords.length ? "(" + savedWords.length + ")" : "";
+}
+document.getElementById("flashToggle").addEventListener("click", () => {
+  prefs.flash = !prefs.flash;
+  savePrefs();
+  renderWordbook();
+});
+function renderWordbook() {
+  const toggle = document.getElementById("flashToggle");
+  toggle.classList.toggle("active", prefs.flash);
+  toggle.textContent = prefs.flash ? "意味を表示する" : "意味を隠す";
+  const list = document.getElementById("wbList");
+  list.innerHTML = "";
+  if (!savedWords.length) {
+    list.innerHTML = '<div class="empty">まだ単語がありません。<br>作品を読みながら、点線の語句をタップして<br>「🔖 単語帳に追加」してみましょう。</div>';
+    return;
+  }
+  savedWords.slice().reverse().forEach(w => {
+    const item = document.createElement("div");
+    item.className = "wb-item";
+    const top = document.createElement("div");
+    top.className = "wb-item-top";
+    top.innerHTML = '<span class="wb-word">' + esc(w.phrase) + '</span>' +
+      '<span class="pos-chip">' + esc(w.pos) + '</span>' +
+      '<span class="wb-src">' + esc(w.storyTitle) + '</span>';
+    item.appendChild(top);
+    const meaning = document.createElement("div");
+    meaning.className = "wb-meaning";
+    meaning.innerHTML = '<span class="ja">' + esc(w.ja) + '</span><span class="nu">' + esc(w.nuance) + '</span>';
+    if (prefs.flash) {
+      meaning.classList.add("hidden");
+      const reveal = document.createElement("button");
+      reveal.className = "wb-hidden-note";
+      reveal.textContent = "タップして意味を表示";
+      reveal.addEventListener("click", () => { meaning.classList.remove("hidden"); reveal.remove(); });
+      item.appendChild(reveal);
+    }
+    item.appendChild(meaning);
+    const actions = document.createElement("div");
+    actions.className = "wb-actions";
+    const del = document.createElement("button");
+    del.className = "wb-mini";
+    del.textContent = "削除";
+    del.addEventListener("click", () => {
+      savedWords = savedWords.filter(x => !(x.phrase === w.phrase && x.storyId === w.storyId));
+      LS.set("shiori.words", savedWords);
+      updateWbCount();
+      renderWordbook();
+    });
+    actions.appendChild(del);
+    item.appendChild(actions);
+    list.appendChild(item);
+  });
+}
+
+/* ============================================================
+   Init
+   ============================================================ */
+applyPrefs();
+renderShelf();
+updateWbCount();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+}
+</script>
+</html>
